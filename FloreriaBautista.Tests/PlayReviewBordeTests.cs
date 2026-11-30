@@ -501,6 +501,124 @@ public class PlayReviewBordeTests
         Assert.Equal(1, fwd.Llamadas);
     }
 
+    // ── 429 del servicio REVIEW ──────────────────────────────────
+
+    /// <summary>Responde, en orden, los estados de la cola (con Retry-After opcional y cuerpo).</summary>
+    private sealed class ForwarderConEstados(params (int Estado, string? RetryAfter, string Cuerpo)[] respuestas) : IHttpForwarder
+    {
+        private readonly Queue<(int Estado, string? RetryAfter, string Cuerpo)> _cola = new(respuestas);
+        public int Llamadas { get; private set; }
+        public List<string> CuerposVistos { get; } = [];
+
+        public ValueTask<ForwarderError> SendAsync(HttpContext context, string destinationPrefix,
+            HttpMessageInvoker httpClient, ForwarderRequestConfig requestConfig, HttpTransformer transformer)
+            => SendAsync(context, destinationPrefix, httpClient, requestConfig, transformer, CancellationToken.None);
+
+        public async ValueTask<ForwarderError> SendAsync(HttpContext context, string destinationPrefix,
+            HttpMessageInvoker httpClient, ForwarderRequestConfig requestConfig, HttpTransformer transformer,
+            CancellationToken cancellationToken)
+        {
+            Llamadas++;
+            using (var lector = new StreamReader(context.Request.Body, leaveOpen: true))
+                CuerposVistos.Add(await lector.ReadToEndAsync(cancellationToken));
+            var (estado, retryAfter, cuerpo) = _cola.Dequeue();
+            context.Response.StatusCode = estado;
+            if (retryAfter is not null) context.Response.Headers.RetryAfter = retryAfter;
+            await context.Response.WriteAsync(cuerpo, cancellationToken);
+            return ForwarderError.None;
+        }
+    }
+
+    private static async Task<(DefaultHttpContext Ctx, ForwarderConEstados Fwd, string Cuerpo)> InvocarCon(
+        ForwarderConEstados fwd, string metodo, string ruta, string? json = null, Dictionary<string, string>? headers = null)
+    {
+        PlayReviewEdgeRouter.EsperaMaximaDespertar = TimeSpan.Zero;
+        PlayReviewEdgeRouter.EsperaMaximaReintento429 = TimeSpan.Zero;   // sin dormir en pruebas
+        try
+        {
+            var router = new PlayReviewEdgeRouter(_ => Task.CompletedTask, OpcionesActivas(), fwd,
+                new ClienteBordeRevision(new HttpMessageInvoker(new HttpClientHandler())),
+                NullLogger<PlayReviewEdgeRouter>.Instance);
+            var ctx = Peticion(metodo, ruta, json, headers);
+            await router.InvokeAsync(ctx);
+            ctx.Response.Body.Position = 0;
+            var cuerpo = await new StreamReader(ctx.Response.Body).ReadToEndAsync();
+            return (ctx, fwd, cuerpo);
+        }
+        finally { PlayReviewEdgeRouter.EsperaMaximaReintento429 = TimeSpan.FromSeconds(10); }
+    }
+
+    private const string LoginRevision = "{\"correo\":\"a@playreview.invalid\",\"contrasena\":\"x\"}";
+
+    [Fact]
+    public async Task Login_con_429_de_REVIEW_se_reintenta_una_vez_con_el_mismo_cuerpo()
+    {
+        var fwd = new ForwarderConEstados((429, "1", "limite"), (200, null, "{\"ok\":true}"));
+        var (ctx, _, cuerpo) = await InvocarCon(fwd, "POST", "/api/auth/login", LoginRevision);
+
+        Assert.Equal(2, fwd.Llamadas);
+        Assert.All(fwd.CuerposVistos, c => Assert.Equal(LoginRevision, c));
+        Assert.Equal(200, ctx.Response.StatusCode);
+        Assert.Equal("{\"ok\":true}", cuerpo);
+    }
+
+    [Fact]
+    public async Task Login_con_429_dos_veces_devuelve_429_con_mensaje_claro()
+    {
+        var fwd = new ForwarderConEstados((429, "5", "x"), (429, "7", "y"));
+        var (ctx, _, cuerpo) = await InvocarCon(fwd, "POST", "/api/auth/login", LoginRevision);
+
+        Assert.Equal(2, fwd.Llamadas);
+        Assert.Equal(429, ctx.Response.StatusCode);
+        Assert.Equal("7", ctx.Response.Headers.RetryAfter.ToString());
+        Assert.Contains("demasiadas solicitudes", cuerpo);
+        Assert.Contains("too many requests", cuerpo);
+    }
+
+    [Fact]
+    public async Task Refresh_de_revision_con_429_tambien_se_reintenta()
+    {
+        var fwd = new ForwarderConEstados((429, null, ""), (200, null, "{}"));
+        var (ctx, _, _) = await InvocarCon(fwd, "POST", "/api/auth/token/refresh", "{\"refreshToken\":\"rv_abc\"}");
+
+        Assert.Equal(2, fwd.Llamadas);
+        Assert.Equal(200, ctx.Response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Otras_peticiones_de_revision_con_429_no_se_reintentan()
+    {
+        var fwd = new ForwarderConEstados((429, "1", "limite"));
+        var (ctx, _, _) = await InvocarCon(fwd, "GET", "/api/orders",
+            headers: new() { ["Authorization"] = $"Bearer {Jwt(IssRev)}" });
+
+        Assert.Equal(1, fwd.Llamadas);
+        Assert.Equal(429, ctx.Response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Login_sin_429_se_reenvia_una_sola_vez_y_conserva_la_respuesta()
+    {
+        var fwd = new ForwarderConEstados((401, null, "{\"success\":false}"));
+        var (ctx, _, cuerpo) = await InvocarCon(fwd, "POST", "/api/auth/login", LoginRevision);
+
+        Assert.Equal(1, fwd.Llamadas);
+        Assert.Equal(401, ctx.Response.StatusCode);
+        Assert.Equal("{\"success\":false}", cuerpo);
+    }
+
+    [Theory]
+    [InlineData(null, 2)]
+    [InlineData("", 2)]
+    [InlineData("3", 3)]
+    [InlineData("120", 10)]
+    [InlineData("-4", 0)]
+    [InlineData("basura", 2)]
+    public void Retry_After_se_respeta_con_tope_de_10_segundos(string? valor, int segundosEsperados)
+    {
+        Assert.Equal(TimeSpan.FromSeconds(segundosEsperados), PlayReviewEdgeRouter.EsperaSegunRetryAfter(valor));
+    }
+
     private sealed class ManejadorFalso(Func<HttpRequestMessage, HttpResponseMessage> f) : HttpMessageHandler
     {
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage r, CancellationToken ct) => Task.FromResult(f(r));
