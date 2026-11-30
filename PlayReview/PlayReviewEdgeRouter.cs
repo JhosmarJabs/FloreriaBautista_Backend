@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Net;
 using System.Text;
 using System.Text.Json;
+using Microsoft.AspNetCore.Http.Features;
 using Yarp.ReverseProxy.Forwarder;
 
 namespace FloreriaBautista.PlayReview;
@@ -117,9 +118,9 @@ public class PlayReviewEdgeRouter
 
         var sw    = Stopwatch.StartNew();
         await AsegurarDespiertoAsync(ctx.RequestAborted);
-        var error = await _forwarder.SendAsync(
-            ctx, _opciones.UpstreamUrl, _cliente, _config, new TransformadorBorde(_opciones.Secreto),
-            ctx.RequestAborted);
+        var error = EsAutenticacionConCuerpo(ctx.Request)
+            ? await ReenviarConReintentoPor429Async(ctx)
+            : await ReenviarAsync(ctx);
         sw.Stop();
 
         // Sin query, sin cuerpo, sin IP: solo lo necesario para operar.
@@ -148,6 +149,106 @@ public class PlayReviewEdgeRouter
                           "The review environment is not available right now. Please retry in a minute."
             }));
         }
+    }
+
+    private ValueTask<ForwarderError> ReenviarAsync(HttpContext ctx) =>
+        _forwarder.SendAsync(
+            ctx, _opciones.UpstreamUrl, _cliente, _config, new TransformadorBorde(_opciones.Secreto),
+            ctx.RequestAborted);
+
+    /// <summary>
+    /// Espera máxima que se honra de un <c>Retry-After</c> antes de reintentar. Pública para
+    /// las pruebas (que la ponen en cero para no dormir).
+    /// </summary>
+    public static TimeSpan EsperaMaximaReintento429 { get; set; } = TimeSpan.FromSeconds(10);
+    private static readonly TimeSpan EsperaPorDefecto429 = TimeSpan.FromSeconds(2);
+
+    /// <summary>Login, registro, recuperación, renovación y cierre: POST con cuerpo JSON ya en búfer.</summary>
+    private static bool EsAutenticacionConCuerpo(HttpRequest req)
+    {
+        if (!HttpMethods.IsPost(req.Method) || !req.Body.CanSeek) return false;
+        var ruta = req.Path.Value ?? string.Empty;
+        return RutasPorCorreo.Contains(ruta) || RutasPorRefresh.Contains(ruta);
+    }
+
+    /// <summary>
+    /// El servicio REVIEW (Render gratuito, detrás de Cloudflare) a veces rechaza con 429 por
+    /// límites de la plataforma, no de la app. Para las rutas de autenticación (respuestas
+    /// pequeñas y cuerpo ya en búfer) la respuesta se captura en memoria: si llega un 429 se
+    /// espera lo que diga <c>Retry-After</c> (tope <see cref="EsperaMaximaReintento429"/>) y se
+    /// reintenta una vez; si vuelve a fallar, el tester recibe un mensaje claro en vez del 429 crudo.
+    /// </summary>
+    private async Task<ForwarderError> ReenviarConReintentoPor429Async(HttpContext ctx)
+    {
+        var cuerpoOriginal = ctx.Features.Get<IHttpResponseBodyFeature>();
+        using var bufer    = new MemoryStream();
+        ctx.Features.Set<IHttpResponseBodyFeature>(new StreamResponseBodyFeature(bufer));
+
+        ForwarderError error;
+        try
+        {
+            ctx.Request.Body.Position = 0;
+            error = await ReenviarAsync(ctx);
+
+            if (error == ForwarderError.None && ctx.Response.StatusCode == StatusCodes.Status429TooManyRequests)
+            {
+                var espera = EsperaSegunRetryAfter(ctx.Response.Headers.RetryAfter.ToString());
+                _logger.LogWarning("[play_review-borde] {Method} {Path} REVIEW respondió 429; reintento en {Segundos} s",
+                    ctx.Request.Method, ctx.Request.Path, espera.TotalSeconds);
+
+                try { await Task.Delay(espera, ctx.RequestAborted); }
+                catch (OperationCanceledException) { return ForwarderError.RequestCanceled; }
+
+                ctx.Response.Clear();
+                bufer.SetLength(0);
+                ctx.Request.Body.Position = 0;
+                error = await ReenviarAsync(ctx);
+
+                if (error == ForwarderError.None && ctx.Response.StatusCode == StatusCodes.Status429TooManyRequests)
+                {
+                    var retryAfter = ctx.Response.Headers.RetryAfter.ToString();
+                    ctx.Response.Clear();
+                    bufer.SetLength(0);
+                    ctx.Response.StatusCode  = StatusCodes.Status429TooManyRequests;
+                    ctx.Response.ContentType = "application/json";
+                    if (!string.IsNullOrEmpty(retryAfter)) ctx.Response.Headers.RetryAfter = retryAfter;
+                    await ctx.Response.WriteAsync(JsonSerializer.Serialize(new
+                    {
+                        success = false,
+                        message = "El entorno de revisión está recibiendo demasiadas solicitudes. Espera unos segundos e intenta de nuevo. / " +
+                                  "The review environment is receiving too many requests. Please wait a few seconds and try again."
+                    }));
+                }
+            }
+        }
+        finally
+        {
+            ctx.Features.Set(cuerpoOriginal);
+        }
+
+        if (bufer.Length > 0)
+        {
+            ctx.Response.ContentLength = bufer.Length;
+            bufer.Position = 0;
+            await bufer.CopyToAsync(ctx.Response.Body, ctx.RequestAborted);
+        }
+        return error;
+    }
+
+    /// <summary><c>Retry-After</c> en segundos o fecha HTTP; sin valor ⇒ 2 s; siempre con tope.</summary>
+    public static TimeSpan EsperaSegunRetryAfter(string? valor)
+    {
+        var espera = EsperaPorDefecto429;
+        if (!string.IsNullOrWhiteSpace(valor))
+        {
+            if (int.TryParse(valor.Trim(), out var segundos))
+                espera = TimeSpan.FromSeconds(Math.Max(0, segundos));
+            else if (DateTimeOffset.TryParse(valor, System.Globalization.CultureInfo.InvariantCulture,
+                         System.Globalization.DateTimeStyles.AssumeUniversal, out var fecha))
+                espera = fecha - DateTimeOffset.UtcNow;
+        }
+        if (espera < TimeSpan.Zero) espera = TimeSpan.Zero;
+        return espera > EsperaMaximaReintento429 ? EsperaMaximaReintento429 : espera;
     }
 
     /// <summary>¿La petición pertenece al entorno de revisión? Público para las pruebas.</summary>
