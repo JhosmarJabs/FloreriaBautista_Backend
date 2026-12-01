@@ -6,12 +6,16 @@ namespace FloreriaBautista.Services.Scheduler;
 /// Dispara la regla de expiracion (<see cref="InstantSaleExpirer"/>) cada 30
 /// segundos, y una primera vez en cuanto arranca el backend. Replica exacta
 /// del patron <see cref="OrderArchiverService"/>: scope-por-pasada, reintento
-/// rapido si falla, cancelacion limpia al detener.
+/// progresivo si falla, cancelacion limpia al detener.
 /// </summary>
 public class InstantSaleExpirerService : BackgroundService
 {
     private static readonly TimeSpan IntervaloRevision  = TimeSpan.FromSeconds(30);
     private static readonly TimeSpan IntervaloReintento = TimeSpan.FromSeconds(10);
+    private static readonly TimeSpan TopeReintento      = TimeSpan.FromMinutes(5);
+    private const string Tarea = "revisar solicitudes de venta instantanea";
+
+    private readonly ReintentoProgresivo _reintento = new(IntervaloReintento, TopeReintento);
 
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly ILogger<InstantSaleExpirerService> _logger;
@@ -32,11 +36,11 @@ public class InstantSaleExpirerService : BackgroundService
 
         while (!stoppingToken.IsCancellationRequested)
         {
-            var ok = await EjecutarPasadaAsync();
+            var espera = await EjecutarPasadaAsync();
 
             try
             {
-                await Task.Delay(ok ? IntervaloRevision : IntervaloReintento, stoppingToken);
+                await Task.Delay(espera, stoppingToken);
             }
             catch (OperationCanceledException)
             {
@@ -47,21 +51,22 @@ public class InstantSaleExpirerService : BackgroundService
         _logger.LogInformation("InstantSaleExpirerService detenido.");
     }
 
-    private async Task<bool> EjecutarPasadaAsync()
+    /// <summary>Corre una pasada y devuelve cuánto esperar antes de la siguiente.</summary>
+    private async Task<TimeSpan> EjecutarPasadaAsync()
     {
         try
         {
             using var scope = _scopeFactory.CreateScope();
             var expirer     = scope.ServiceProvider.GetRequiredService<IInstantSaleExpirer>();
             await expirer.RevisarPendientesAsync();
-            return true;
+            _reintento.RegistrarExito(_logger, Tarea);
+            return IntervaloRevision;
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex,
-                "Error al revisar solicitudes de venta instantanea; se reintentara en {Seg}s.",
-                IntervaloReintento.TotalSeconds);
-            return false;
+            // Reintento progresivo (10 s, 30 s, 90 s… hasta 5 min) y traza completa solo
+            // en el primer fallo de la racha: evita la avalancha de logs con la BD caída.
+            return _reintento.RegistrarFallo(_logger, ex, Tarea);
         }
     }
 }

@@ -21,6 +21,10 @@ public class OrderArchiverService : BackgroundService
 {
     private static readonly TimeSpan IntervaloRevision = TimeSpan.FromHours(1);
     private static readonly TimeSpan IntervaloReintento = TimeSpan.FromMinutes(5);
+    private static readonly TimeSpan TopeReintento      = TimeSpan.FromMinutes(30);
+    private const string Tarea = "archivar pedidos atrasados";
+
+    private readonly ReintentoProgresivo _reintento = new(IntervaloReintento, TopeReintento);
 
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly ILogger<OrderArchiverService> _logger;
@@ -38,13 +42,13 @@ public class OrderArchiverService : BackgroundService
 
         while (!stoppingToken.IsCancellationRequested)
         {
-            var ok = await EjecutarPasadaAsync();
+            var espera = await EjecutarPasadaAsync();
 
             try
             {
                 // Si la pasada falló (p. ej. la base todavía no acepta conexiones
                 // recién arrancado el contenedor) se reintenta pronto, no en 1 hora.
-                await Task.Delay(ok ? IntervaloRevision : IntervaloReintento, stoppingToken);
+                await Task.Delay(espera, stoppingToken);
             }
             catch (OperationCanceledException)
             {
@@ -55,20 +59,20 @@ public class OrderArchiverService : BackgroundService
         _logger.LogInformation("OrderArchiverService detenido.");
     }
 
-    private async Task<bool> EjecutarPasadaAsync()
+    /// <summary>Corre una pasada y devuelve cuánto esperar antes de la siguiente.</summary>
+    private async Task<TimeSpan> EjecutarPasadaAsync()
     {
         try
         {
             using var scope = _scopeFactory.CreateScope();
             var archiver    = scope.ServiceProvider.GetRequiredService<IOrderArchiver>();
             await archiver.ArchivarAtrasadosAsync();
-            return true;
+            _reintento.RegistrarExito(_logger, Tarea);
+            return IntervaloRevision;
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error al archivar pedidos atrasados; se reintentará en {Minutos} min.",
-                IntervaloReintento.TotalMinutes);
-            return false;
+            return _reintento.RegistrarFallo(_logger, ex, Tarea);
         }
     }
 }
