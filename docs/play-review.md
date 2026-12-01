@@ -187,7 +187,7 @@ Remove-Item Env:REVIEW_DB_URL
   tiene 7 ventas de mostrador hoy, cobros en efectivo, 2 gastos abiertos y su corte de hoy
   **sin cerrar**, para que "Mi día", "Gastos" y "Corte" del móvil tengan datos. Hay dos
   empleados ficticios más que no pueden iniciar sesión (contraseña aleatoria).
-  Además, mientras dure la prueba cerrada, las 15 cuentas de testers `@test.com` y un
+  Además, mientras dure la prueba cerrada, las 17 cuentas de testers `@test.com` y un
   reabasto de existencias (sección 9); `--sin-testers` las omite y borra las que haya.
 - `--reiniciar` vacía todas las tablas del modelo **salvo** `users`, `roles`,
   `user_roles`, `auth_tokens` y `push_token_devices`: las cuentas de revisión conservan su
@@ -311,7 +311,7 @@ dotnet run --project tools/PlayReviewSeed -- --credenciales "D:\temporal\play-re
 Remove-Item Env:REVIEW_DB_URL
 ```
 
-Alternativa sin resembrar (solo agrega o actualiza las 15 cuentas, no toca los datos):
+Alternativa sin resembrar (solo agrega o actualiza las 17 cuentas, no toca los datos):
 `docs/testers-cuentas.sql` (UPSERT por correo, hashes BCrypt reales de `prueba1234`,
 aborta si la base no tiene `_entorno = 'play_review'`):
 

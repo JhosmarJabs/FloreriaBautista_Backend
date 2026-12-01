@@ -41,6 +41,8 @@ public static class CuentasTesters
         ("luz.prueba",      "EMPLEADO"),
         ("javier.prueba",   "EMPLEADO"),
         ("paco.prueba",     "EMPLEADO"),
+        ("caty.prueba",     "EMPLEADO"),
+        ("josmar.prueba",   "EMPLEADO"),
     ];
 
     /// <summary>
