@@ -20,7 +20,9 @@ public class DevController : ControllerBase
     [HttpGet("token")]
     public IActionResult GenerarTokenAdmin()
     {
-        if (!_env.IsDevelopment()) return NotFound();
+        // Render define RENDER=true en todos sus servicios: en un servidor publicado este
+        // endpoint no existe aunque ASPNETCORE_ENVIRONMENT quede mal configurado.
+        if (!_env.IsDevelopment() || EntornoPublicado()) return NotFound();
 
         var key      = Environment.GetEnvironmentVariable("JWT_KEY");
         var issuer   = Environment.GetEnvironmentVariable("JWT_ISSUER");
@@ -56,4 +58,7 @@ public class DevController : ControllerBase
 
         return Ok(tokenStr);
     }
+
+    internal static bool EntornoPublicado() =>
+        !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("RENDER"));
 }

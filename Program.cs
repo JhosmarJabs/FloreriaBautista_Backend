@@ -103,7 +103,7 @@ app.UseMiddleware<ExceptionMiddleware>();
 app.UseMiddleware<RequestLoggingMiddleware>();
 app.UseMiddleware<RaspMiddleware>();          
 
-if (app.Environment.IsDevelopment())
+if (app.Environment.IsDevelopment() && !FloreriaBautista.Controllers.DevController.EntornoPublicado())
 {
     app.UseSwaggerDocumentation();
 }
