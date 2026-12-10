@@ -35,3 +35,11 @@ Migrations/
 # play_review: credenciales de revisión y cualquier archivo local con secretos
 *.local.json
 credenciales-revision*.json
+
+# Otras credenciales — certificados, llaves y cuentas de servicio
+*.pem
+*.p12
+client_secret*.json
+*service-account*.json
+.env.*
+!.env.example
