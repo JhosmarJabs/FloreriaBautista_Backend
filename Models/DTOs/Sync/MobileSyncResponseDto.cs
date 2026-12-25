@@ -21,6 +21,12 @@ public class EmployeeSyncResponseDto
     public List<OrderSummaryDto>        Ventas     { get; set; } = [];
     public List<ExpenseSyncDto>         Gastos     { get; set; } = [];
     public List<ErrorReportSyncDto>     Reportes   { get; set; } = [];
+
+    /// <summary>Política de sincronización vigente (la fija el ADMIN).</summary>
+    public MobileSyncPolicyDto?         Politica   { get; set; }
+
+    /// <summary>Resumen de caja del día para el corte provisional sin conexión.</summary>
+    public ResumenCajaDto?              ResumenCaja { get; set; }
 }
 
 /// <summary>

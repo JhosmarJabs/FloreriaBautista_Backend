@@ -25,6 +25,15 @@ public class CashCutConfiguration : IEntityTypeConfiguration<CashCut>
                .HasForeignKey(c => c.UsuarioId)
                .OnDelete(DeleteBehavior.Restrict);
 
+        builder.Property(c => c.IdLocalOffline).HasColumnName("id_local_offline");
+        builder.Property(c => c.CapturadoEn).HasColumnName("capturado_en");
+
+        // Idempotencia del corte capturado sin conexión (mismo patrón que orders).
+        builder.HasIndex(c => c.IdLocalOffline)
+               .IsUnique()
+               .HasDatabaseName("ix_cash_cuts_id_local_offline")
+               .HasFilter("id_local_offline IS NOT NULL");
+
         // Un solo corte cerrado por empleado y día: es lo que impide que alguien
         // cierre dos veces y duplique la recaudación del turno. Los anulados se
         // excluyen para que un corte cancelado por el admin no bloquee el rehacer.

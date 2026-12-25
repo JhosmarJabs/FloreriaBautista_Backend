@@ -47,6 +47,16 @@ public class CashCut
 
     public string?  Notas             { get; set; }
 
+    /// <summary>UUID que el celular genera al cerrar el corte sin conexión. Es la
+    /// llave de idempotencia: un reenvío con el mismo valor devuelve este corte
+    /// en vez de crear otro. Null en los cortes cerrados desde la web o por apps
+    /// anteriores.</summary>
+    public Guid?    IdLocalOffline    { get; set; }
+
+    /// <summary>Instante (UTC) en que el empleado cerró el corte en el
+    /// dispositivo. Null si se cerró con conexión, en el momento.</summary>
+    public DateTime? CapturadoEn      { get; set; }
+
     public User Usuario { get; set; } = null!;
     public ICollection<Expense> Gastos { get; set; } = [];
 }

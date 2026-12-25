@@ -3,12 +3,14 @@ using FloreriaBautista.Extensions;
 using FloreriaBautista.Models.DTOs.Common;
 using FloreriaBautista.Models.DTOs.QuickSale;
 using FloreriaBautista.Models.DTOs.Sync;
+using FloreriaBautista.Models.Entities;
 using FloreriaBautista.Services;
 using FloreriaBautista.Services.Employee;
 using FloreriaBautista.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace FloreriaBautista.Controllers.Employee;
 
@@ -22,26 +24,40 @@ public class EmployeeSyncController : ControllerBase
     private readonly IOrderService   _orders;
     private readonly IFechaHelper    _fechas;
     private readonly AppDbContext     _context;
+    private readonly ICashCutService  _cashCuts;
+    private readonly IMemoryCache     _cache;
+    private readonly ILogger<EmployeeSyncController> _logger;
 
     public EmployeeSyncController(
         IProductService products,
         IOrderService   orders,
         IFechaHelper    fechas,
-        AppDbContext     context)
+        AppDbContext     context,
+        ICashCutService  cashCuts,
+        IMemoryCache     cache,
+        ILogger<EmployeeSyncController> logger)
     {
         _products = products;
         _orders   = orders;
         _fechas   = fechas;
         _context  = context;
+        _cashCuts = cashCuts;
+        _cache    = cache;
+        _logger   = logger;
     }
 
     /// <summary>
     /// Endpoint consolidado de sync para la app móvil del empleado.
     /// Sin <c>desde</c>: full sync (catálogo completo + registros del día).
     /// Con <c>desde</c>: delta sync (solo lo modificado desde esa marca).
+    /// <c>pendientes</c> y <c>version</c> son opcionales (apps ya instaladas no los
+    /// mandan): el celular declara cuántas operaciones lleva en cola y su versión,
+    /// y el servidor lo anota para que el administrador lo vea.
+    /// Además entrega la política de sincronización y el resumen de caja del día.
     /// </summary>
     [HttpGet("sync")]
-    public async Task<IActionResult> Sync([FromQuery] DateTime? desde)
+    public async Task<IActionResult> Sync(
+        [FromQuery] DateTime? desde, [FromQuery] int? pendientes, [FromQuery] string? version)
     {
         var userId = User.UsuarioIdRequerido();
         var sincronizadoEn = DateTime.UtcNow;
@@ -197,6 +213,47 @@ public class EmployeeSyncController : ControllerBase
                 .ToListAsync();
         }
 
+        resultado.Politica = await MobileSyncPolicyLector.ObtenerAsync(_context, _cache);
+        resultado.ResumenCaja = new ResumenCajaDto
+        {
+            Preview     = await _cashCuts.PreviewAsync(userId),
+            CorteDelDia = await _cashCuts.ObtenerDelDiaAsync(userId)
+        };
+
+        await RegistrarEstadoAsync(userId, _fechas.AhoraUtc(), pendientes, version);
+
         return Ok(ApiResponseDto<EmployeeSyncResponseDto>.Ok(resultado));
+    }
+
+    /// <summary>
+    /// Upsert de la última sincronización del empleado del token. Es informativo:
+    /// un fallo aquí se registra en el log y NO hace fallar el sync.
+    /// </summary>
+    private async Task RegistrarEstadoAsync(Guid userId, DateTime ahoraUtc, int? pendientes, string? version)
+    {
+        try
+        {
+            var pend = Math.Clamp(pendientes ?? 0, 0, 10_000);
+            var ver  = string.IsNullOrWhiteSpace(version)
+                ? null
+                : (version.Trim().Length > 30 ? version.Trim()[..30] : version.Trim());
+
+            var fila = await _context.MobileSyncStatuses.FirstOrDefaultAsync(s => s.UsuarioId == userId);
+            if (fila is null)
+            {
+                fila = new MobileSyncStatus { UsuarioId = userId };
+                _context.MobileSyncStatuses.Add(fila);
+            }
+
+            fila.UltimaSincronizacionEn = ahoraUtc;
+            fila.PendientesReportados   = pend;
+            fila.VersionApp             = ver;
+
+            await _context.SaveChangesAsync();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "No se pudo registrar el estado de sincronización de {UserId}", userId);
+        }
     }
 }

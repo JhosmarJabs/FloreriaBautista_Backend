@@ -57,6 +57,8 @@ public class AppDbContext : DbContext
     public DbSet<SupplyOrder>            SupplyOrders             => Set<SupplyOrder>();
     public DbSet<SupplyOrderItem>        SupplyOrderItems         => Set<SupplyOrderItem>();
     public DbSet<SupplySettings>         SupplySettings           => Set<SupplySettings>();
+    public DbSet<MobileSyncSettings>     MobileSyncSettings       => Set<MobileSyncSettings>();
+    public DbSet<MobileSyncStatus>       MobileSyncStatuses       => Set<MobileSyncStatus>();
     public DbSet<UncoveredDemand>        UncoveredDemands         => Set<UncoveredDemand>();
 
     // ── Notificaciones ──────────────────────────────────────────────

@@ -5,6 +5,7 @@ using FloreriaBautista.Models.Entities;
 using FloreriaBautista.Models.Exceptions;
 using FloreriaBautista.Services.Interfaces;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace FloreriaBautista.Services.Employee;
 
@@ -40,15 +41,48 @@ public class CashCutService : ICashCutService
         };
     }
 
+    private const string IndiceIdLocalOffline = "ix_cash_cuts_id_local_offline";
+    private const string IndiceCorteDelDia     = "ix_cash_cuts_usuario_id_fecha_local";
+
     public async Task<CashCutDto> CerrarAsync(Guid usuarioId, CreateCashCutRequestDto request)
     {
-        var scope = EmployeeScope.DeHoy(usuarioId, _fechas);
+        // Guid.Empty es lo que manda un cliente que no generó llave: equivale a ausente.
+        Guid? idLocal = request.IdLocalOffline is { } g && g != Guid.Empty ? g : null;
+
+        // Reenvío: el corte ya se guardó (la respuesta se perdió). Se devuelve el
+        // mismo, sin recalcular ni auditar otra vez.
+        if (idLocal.HasValue)
+        {
+            var existente = await BuscarPorIdLocalAsync(idLocal.Value);
+            if (existente is not null)
+                return ResolverExistente(existente, usuarioId);
+        }
+
+        // Corte capturado sin conexión: el día y el tope de los totales son los del
+        // instante en que el empleado cerró, no los de la llegada al servidor.
+        // El instante del cliente no es autoridad: CapturaOffline lo acota a 48 h.
+        DateTime? captura = request.CapturadoEn.HasValue
+            ? CapturaOffline.Validar(request.CapturadoEn.Value, _fechas.AhoraUtc())
+            : null;
+
+        var scope = captura.HasValue
+            ? EmployeeScope.DelDia(usuarioId, DateOnly.FromDateTime(_fechas.ALocal(captura.Value)),
+                                   _fechas, hastaUtc: captura)
+            : EmployeeScope.DeHoy(usuarioId, _fechas);
 
         // El índice único en (usuario, día) es la garantía real contra el doble
         // cierre; esta comprobación solo existe para devolver un mensaje legible
         // en vez de un error de constraint de Postgres.
-        if (await CorteDelDiaAsync(scope) is not null)
-            throw new AppException("Ya cerraste tu corte de caja de hoy.");
+        var delDia = await CorteDelDiaAsync(scope);
+        if (delDia is not null)
+        {
+            // Mismo envío que confirmó entre la consulta por idLocal y esta: es un
+            // reenvío, no un segundo corte.
+            if (idLocal.HasValue && delDia.IdLocalOffline == idLocal)
+                return ResolverExistente(delDia, usuarioId);
+
+            throw CorteYaCerrado(scope);
+        }
 
         var totales = await CalcularTotalesAsync(scope);
 
@@ -57,7 +91,7 @@ public class CashCutService : ICashCutService
             Id                = Guid.NewGuid(),
             UsuarioId         = usuarioId,
             FechaLocal        = scope.Dia,
-            FechaHoraCierre   = DateTime.UtcNow,
+            FechaHoraCierre   = captura ?? DateTime.UtcNow,
             PeriodoInicioUtc  = scope.InicioUtc,
             PeriodoFinUtc     = scope.FinUtc,
             TotalVentas       = totales.TotalVentas,
@@ -69,7 +103,9 @@ public class CashCutService : ICashCutService
             PedidosContados   = totales.PedidosContados,
             GastosContados    = totales.Gastos.Count,
             Estado            = "CERRADO",
-            Notas             = request.Notas?.Trim()
+            Notas             = request.Notas?.Trim(),
+            IdLocalOffline    = idLocal,
+            CapturadoEn       = captura
         };
 
         _context.CashCuts.Add(corte);
@@ -79,12 +115,69 @@ public class CashCutService : ICashCutService
         foreach (var gasto in totales.Gastos)
             gasto.CashCutId = corte.Id;
 
-        await _context.SaveChangesAsync();
+        try
+        {
+            await _context.SaveChangesAsync();
+        }
+        catch (DbUpdateException ex) when (EsColisionDelCorte(ex, out var colisionDelDia))
+        {
+            // Carrera: otra petición guardó un corte entre las consultas de arriba y
+            // este SaveChanges. Postgres reporta el índice del día o el del
+            // idLocalOffline según el orden en que los comprueba. El guardado fallido
+            // es atómico, pero el contexto conserva el corte en Added y los gastos
+            // sellados: se descartan antes de releer.
+            _context.ChangeTracker.Clear();
+
+            // Mismo idLocalOffline: es el reenvío, se devuelve el corte ya guardado.
+            if (idLocal.HasValue)
+            {
+                var ganador = await BuscarPorIdLocalAsync(idLocal.Value);
+                if (ganador is not null) return ResolverExistente(ganador, usuarioId);
+            }
+
+            // Otro envío cerró el día: el rechazo de negocio de siempre, no un 500.
+            if (colisionDelDia) throw CorteYaCerrado(scope);
+
+            throw;
+        }
 
         await _audit.RegistrarAsync("CERRAR", "CashCut", corte.Id.ToString(), usuarioId,
-            new { corte.FechaLocal, corte.EfectivoEsperado, corte.EfectivoDeclarado, corte.Diferencia });
+            new { corte.FechaLocal, corte.EfectivoEsperado, corte.EfectivoDeclarado, corte.Diferencia,
+                  corte.IdLocalOffline, corte.CapturadoEn });
 
         return MapToDto(corte, null);
+    }
+
+    private Task<CashCut?> BuscarPorIdLocalAsync(Guid idLocal)
+        => _context.CashCuts.AsNoTracking().FirstOrDefaultAsync(c => c.IdLocalOffline == idLocal);
+
+    // El reenvío solo le devuelve el corte a quien lo cerró; a otro usuario se le
+    // rechaza sin datos del corte (misma regla que la venta, decisión 2026-10-20).
+    private static CashCutDto ResolverExistente(CashCut existente, Guid usuarioId)
+    {
+        if (existente.UsuarioId != usuarioId)
+            throw new AppException("Este corte pertenece a otra persona.");
+
+        var dto = MapToDto(existente, null);
+        dto.YaExistia = true;
+        return dto;
+    }
+
+    private AppException CorteYaCerrado(EmployeeScope scope)
+        => new(scope.Dia == _fechas.HoyLocal()
+            ? "Ya cerraste tu corte de caja de hoy."
+            : $"Ya cerraste tu corte de caja del {scope.Dia:dd/MM/yyyy}.");
+
+    // Solo las violaciones de los dos índices únicos del corte (idLocalOffline y
+    // usuario+día); cualquier otro error se propaga.
+    private static bool EsColisionDelCorte(DbUpdateException ex, out bool delDia)
+    {
+        delDia = false;
+        if (ex.InnerException is not PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } pg)
+            return false;
+
+        delDia = pg.ConstraintName == IndiceCorteDelDia;
+        return delDia || pg.ConstraintName == IndiceIdLocalOffline;
     }
 
     public async Task<CashCutDto?> ObtenerDelDiaAsync(Guid usuarioId)
@@ -225,6 +318,9 @@ public class CashCutService : ICashCutService
         GastosContados    = c.GastosContados,
         Estado            = c.Estado,
         Notas             = c.Notas,
-        EstadoReporte     = estadoReporte
+        EstadoReporte     = estadoReporte,
+        IdLocalOffline    = c.IdLocalOffline,
+        CapturadoEn       = c.CapturadoEn,
+        PeriodoFinUtc     = c.PeriodoFinUtc
     };
 }

@@ -28,6 +28,15 @@ public class CreateCashCutRequestDto
 
     [MaxLength(500)]
     public string? Notas             { get; set; }
+
+    /// <summary>UUID generado en el celular al cerrar el corte. Opcional: sin él
+    /// el corte se comporta como siempre. Con él, un reenvío devuelve el mismo
+    /// corte (<see cref="CashCutDto.YaExistia"/>). <c>Guid.Empty</c> equivale a ausente.</summary>
+    public Guid?     IdLocalOffline  { get; set; }
+
+    /// <summary>Instante en que el empleado cerró el corte en el dispositivo. El
+    /// servidor lo acota a 48 h y recalcula los totales hasta ese instante.</summary>
+    public DateTime? CapturadoEn     { get; set; }
 }
 
 public class CashCutDto
@@ -47,4 +56,11 @@ public class CashCutDto
     public string?  Notas             { get; set; }
     public string?  EstadoReporte     { get; set; }
     public string?  Empleado          { get; set; }
+
+    public Guid?     IdLocalOffline   { get; set; }
+    public DateTime? CapturadoEn      { get; set; }
+    public DateTime  PeriodoFinUtc    { get; set; }
+
+    /// <summary>True si la petición era un reenvío y este corte ya estaba guardado.</summary>
+    public bool      YaExistia        { get; set; }
 }

@@ -30,14 +30,23 @@ public readonly record struct EmployeeScope
     public DateTime FinUtc    { get; init; }
 
     public static EmployeeScope DeHoy(Guid usuarioId, IFechaHelper fechas)
+        => DelDia(usuarioId, fechas.HoyLocal(), fechas);
+
+    /// <summary>
+    /// La ventana de un día concreto del empleado. Con <paramref name="hastaUtc"/>
+    /// el fin se recorta a ese instante (si cae dentro del día): es el corte que se
+    /// cerró sin conexión, que solo abarca lo ocurrido hasta que el empleado lo cerró.
+    /// </summary>
+    public static EmployeeScope DelDia(Guid usuarioId, DateOnly dia, IFechaHelper fechas,
+                                       DateTime? hastaUtc = null)
     {
-        var hoy = fechas.HoyLocal();
+        var finDia = fechas.InicioDelDiaUtc(dia.AddDays(1));
         return new EmployeeScope
         {
             UsuarioId = usuarioId,
-            Dia       = hoy,
-            InicioUtc = fechas.InicioDelDiaUtc(hoy),
-            FinUtc    = fechas.InicioDelDiaUtc(hoy.AddDays(1))
+            Dia       = dia,
+            InicioUtc = fechas.InicioDelDiaUtc(dia),
+            FinUtc    = hastaUtc.HasValue && hastaUtc.Value < finDia ? hastaUtc.Value : finDia
         };
     }
 
