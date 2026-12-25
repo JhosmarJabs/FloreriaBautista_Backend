@@ -1,0 +1,4 @@
+# Lo genera el gestor: los valores nunca se suben al repositorio
+*
+!.gitignore
+!mapa.json
