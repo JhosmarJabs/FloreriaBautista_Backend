@@ -11,7 +11,6 @@ using FloreriaBautista.Services.Notifications;
 using FloreriaBautista.Services.WhatsApp;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
-using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace FloreriaBautista.Tests.TestHelpers;
@@ -80,13 +79,11 @@ public sealed class PedidosTestContext : IDisposable
         new(Db, Fechas, new AuditService(Db, NullLogger<AuditService>.Instance),
             NullLogger<OrderArchiver>.Instance);
 
-    public OrderService CrearOrderService(IRealtimeNotifier? realtime = null) =>
+    public OrderService CrearOrderService(IRealtimeNotifier? realtime = null, IWhatsAppNotifier? whatsApp = null) =>
         new(Db, Fechas, realtime ?? new NullRealtimeNotifier(),
             new NotificationService(Db, NullLogger<NotificationService>.Instance),
             new PricingService(Db),
-            new AvailabilityService(Db, Fechas, new MemoryCache(new MemoryCacheOptions()),
-                NullLogger<AvailabilityService>.Instance),
-            NullLogger<OrderService>.Instance, new NullWhatsAppNotifier(), Auditoria);
+            NullLogger<OrderService>.Instance, whatsApp ?? new NullWhatsAppNotifier(), Auditoria);
 
     public Order AgregarPedido(
         DateOnly fechaEntrega, string estado, bool archivado = false,

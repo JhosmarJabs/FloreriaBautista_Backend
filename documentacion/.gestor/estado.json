@@ -1,0 +1,35 @@
+{
+ "version": 2,
+ "proyecto": {
+  "nombre": "Backend",
+  "stack": [
+   "Docker",
+   "ASP.NET Core",
+   ".NET 8.0",
+   "EF Core",
+   "PostgreSQL",
+   ".NET"
+  ],
+  "creado": "2026-10-06T15:15:22-06:00",
+  "actualizado": "2026-10-06T15:15:22-06:00"
+ },
+ "config": {
+  "revision_obligatoria": false
+ },
+ "eventos": [
+  {
+   "fecha": "2026-10-06T15:15:22-06:00",
+   "slug": "venta-instantanea-tiempo-real-02-solicitud-limite-receta",
+   "etapa": "ejecucion-pruebas",
+   "estado": "completado",
+   "archivo": "documentacion/05-reportes-qa/venta-instantanea-tiempo-real-02-solicitud-limite-receta/reporte-batch-01-solicitud-creacion-rechazos.md",
+   "inferido": false,
+   "batch": "batch-01-solicitud-creacion-rechazos",
+   "pass": 6,
+   "fail": 0,
+   "blocked": 0,
+   "notested": 0,
+   "seq": 1
+  }
+ ]
+}

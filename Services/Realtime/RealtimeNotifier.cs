@@ -121,20 +121,23 @@ public class RealtimeNotifier : IRealtimeNotifier
 
     public async Task PedidoNuevoAsync(PedidoNuevoNotificacion notificacion)
     {
+        // Con la decisión D-1 (el empleado solo ve sus pedidos; los ajenos los atiende el administrador)
+        // el aviso guardado con nombre del cliente y total es solo para ADMIN (REV-009).
         await PersistirSinFallarAsync(() =>
             _notificaciones.CrearParaUsuariosAsync(
                 "PEDIDO_NUEVO",
                 "Nuevo pedido recibido",
                 $"{notificacion.NombreCliente} realizó un pedido por ${notificacion.Total:N2}.",
-                ["ADMIN", "EMPLEADO"],
+                ["ADMIN"],
                 "Order", notificacion.OrderId));
 
-        // El aviso en vivo de 60 s es solo para pedidos nacidos de una solicitud aceptada.
+        // El aviso en vivo de 60 s es solo para pedidos nacidos de una solicitud aceptada y solo para
+        // quienes aprueban esas ventas (admin y responsable de turno), no para todo el personal (P-1 = A).
         if (notificacion.DesdeSolicitudAceptada)
         {
             _logger.LogInformation(
-                "SignalR → grupo todos-empleados: PedidoNuevo {OrderId}", notificacion.OrderId);
-            await _hub.Clients.Group("todos-empleados")
+                "SignalR → grupos admin y responsable: PedidoNuevo {OrderId}", notificacion.OrderId);
+            await _hub.Clients.Groups(["admin", "responsable"])
                 .SendAsync("PedidoNuevo", notificacion);
         }
         else

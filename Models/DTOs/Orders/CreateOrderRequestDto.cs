@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.Mvc.ModelBinding.Validation;
 
 namespace FloreriaBautista.Models.DTOs.Orders;
 
@@ -23,7 +24,8 @@ public class CreateOrderRequestDto
 
 public class CreatePhysicalOrderRequestDto
 {
-    [Required] public string  NombreCliente { get; set; } = string.Empty;
+    [Required(ErrorMessage = "Escribe el nombre del cliente.")]
+    public string             NombreCliente { get; set; } = string.Empty;
     public string?            Telefono      { get; set; }
     [Required] public DateOnly FechaEntrega { get; set; }
     public TimeOnly?           HoraEntrega  { get; set; }
@@ -31,7 +33,13 @@ public class CreatePhysicalOrderRequestDto
     public string?             Notas        { get; set; }
     // Solo es obligatoria para pedidos ANTICIPADO (con entrega a domicilio).
     // Una venta INSTANTANEO de mostrador no tiene a dónde entregar.
+    // Sin validación automática: qué campos exige depende de PuntoEntrega y el
+    // estado no se pide. La valida ReglasVentaAnticipada.
+    [ValidateNever]
     public DireccionDto?       Direccion    { get; set; }
+    // Solo ANTICIPADO: SUCURSAL_AHUATITLA / SUCURSAL_HUIZI / DOMICILIO. Null
+    // (la app 1.1.1 no lo envía) se trata como DOMICILIO.
+    public string?             PuntoEntrega { get; set; }
     [Required] [MinLength(1)]
     public List<OrderItemRequestDto> Items  { get; set; } = [];
 
@@ -46,9 +54,8 @@ public class CreatePhysicalOrderRequestDto
     public decimal?            CostoEnvio   { get; set; }
     // UUID generado en el cliente para deduplicación offline-first.
     public Guid?               IdLocalOffline { get; set; }
-    // true cuando la venta se capturó sin conexión y llega por la cola de
-    // sincronización: se acepta aunque ya no haya existencias (las flores ya
-    // se entregaron) y queda constancia para que el admin ajuste el inventario.
+    // Se acepta y se ignora: la app 1.1.1 y la web instalada la siguen enviando
+    // en las ventas de la cola. Ninguna venta se rechaza ya por existencias.
     public bool                VentaSincronizadaSinConexion { get; set; }
     // Instante de captura en el dispositivo (venta offline). Define a qué corte
     // pertenece la venta; el servidor lo valida (ventana de 48 h) y no lo toma
@@ -76,4 +83,7 @@ public class OrderItemRequestDto
     [Required] [Range(1, 999)]
     public int             Cantidad   { get; set; }
     public string?         Notas      { get; set; }
+    // Precio unitario que decide quien cobra. Obligatorio en los productos de
+    // ProductosPrecioLibre y rechazado en cualquier otro.
+    public decimal?        PrecioLibre { get; set; }
 }

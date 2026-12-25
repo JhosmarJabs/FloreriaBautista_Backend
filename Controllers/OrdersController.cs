@@ -66,7 +66,7 @@ public class OrdersController : ControllerBase
             .Select(c => c.Value).ToList();
 
         // El admin mueve cualquier pedido; el empleado, solo los de su día.
-        // Quien actúa firma los movimientos de inventario del cambio.
+        // Quien actúa queda en la auditoría del cambio.
         var order = await _orderService.CambiarEstadoAsync(
             orderId, request, roles, RestriccionDelEmpleado(), ObtenerUsuarioId());
         return Ok(ApiResponseDto<OrderResponseDto>.Ok(order, "Pedido actualizado (estado)."));

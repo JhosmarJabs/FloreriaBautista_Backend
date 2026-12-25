@@ -37,7 +37,6 @@ public class AlexaController : ControllerBase
     // GET /api/alexa/inventory
     [HttpGet("inventory")]
     public async Task<IActionResult> GetInventory(
-        [FromQuery] string? sucursal,
         [FromQuery] bool? bajoMinimo,
         [FromQuery] string? busqueda,
         [FromQuery] int page = 1,
@@ -45,11 +44,6 @@ public class AlexaController : ControllerBase
         [FromQuery] int diasConsumo = 30)
     {
         var query = _context.InventoryItems.Where(i => i.Activo);
-
-        if (!string.IsNullOrWhiteSpace(sucursal))
-        {
-            query = query.Where(i => i.Sucursal == sucursal);
-        }
 
         if (bajoMinimo.HasValue && bajoMinimo.Value)
         {
@@ -72,7 +66,7 @@ public class AlexaController : ControllerBase
                 Nombre = i.Nombre,
                 StockActual = i.StockActual,
                 StockMinimo = i.StockMinimo,
-                Sucursal = i.Sucursal,
+                Tipo = i.Tipo,
                 SumaAlCosto = i.SumaAlCosto,
                 UnidadMedida = i.UnidadMedida,
                 PrecioCosto = i.PrecioCosto,
@@ -110,7 +104,7 @@ public class AlexaController : ControllerBase
                 Nombre = i.Nombre,
                 StockActual = i.StockActual,
                 StockMinimo = i.StockMinimo,
-                Sucursal = i.Sucursal,
+                Tipo = i.Tipo,
                 SumaAlCosto = i.SumaAlCosto,
                 UnidadMedida = i.UnidadMedida,
                 PrecioCosto = i.PrecioCosto,

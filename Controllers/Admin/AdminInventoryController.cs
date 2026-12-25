@@ -46,16 +46,20 @@ public class AdminInventoryController : ControllerBase
         return Ok(ApiResponseDto<IndexResultDto<InventoryIndexDto>>.Ok(resultado));
     }
 
-    // GET /api/admin/inventory?sucursal=PRINCIPAL&bajoMinimo=true&busqueda=rosa
+    // GET /api/admin/inventory?tipo=FLOR&bajoMinimo=true&busqueda=rosa
     [HttpGet]
     public async Task<IActionResult> Listar(
-        [FromQuery] string? sucursal,
+        [FromQuery] string? tipo,
         [FromQuery] bool?   bajoMinimo,
         [FromQuery] string? busqueda,
         [FromQuery] int page = 1,
-        [FromQuery] int size = 20)
+        [FromQuery] int size = 20,
+        [FromQuery] string? sucursal = null) // COMPAT-SUCURSAL-1.1.1: sinónimo de tipo
     {
-        var resultado = await _inventoryService.ListarAsync(sucursal, bajoMinimo, busqueda, page, size);
+        // COMPAT-SUCURSAL-1.1.1: la app 1.1.1 manda ?sucursal=; si llegan los dos, manda tipo.
+        if (string.IsNullOrWhiteSpace(tipo)) tipo = sucursal;
+
+        var resultado = await _inventoryService.ListarAsync(tipo, bajoMinimo, busqueda, page, size);
         return Ok(ApiResponseDto<PagedResultDto<InventoryItemDto>>.Ok(resultado));
     }
 
@@ -83,6 +87,15 @@ public class AdminInventoryController : ControllerBase
     {
         var item = await _inventoryService.ActualizarAsync(id, request);
         return Ok(ApiResponseDto<InventoryItemDto>.Ok(item, "Insumo actualizado correctamente."));
+    }
+
+    // POST /api/admin/inventory/{id}/delete (baja lógica: Activo = false, conserva historial)
+    [HttpPost("{id:guid}/delete")]
+    [Authorize(Roles = "ADMIN")]
+    public async Task<IActionResult> Eliminar(Guid id)
+    {
+        await _inventoryService.EliminarAsync(id);
+        return Ok(ApiResponseDto<object>.Ok(new { }, "Insumo eliminado correctamente."));
     }
 
     // POST /api/admin/inventory/movements

@@ -30,7 +30,7 @@ public class InventoryReabastecimientoTests
         var insumo = new InventoryItem
         {
             Id = Guid.NewGuid(), Nombre = "Insumo", StockActual = stock,
-            StockMinimo = minimo, Sucursal = "MATRIZ", UnidadMedida = "pza", Activo = true
+            StockMinimo = minimo, Tipo = "FLOR", UnidadMedida = "pza", Activo = true
         };
         ctx.Db.InventoryItems.Add(insumo);
         ctx.Db.InventoryMovements.Add(new InventoryMovement

@@ -1,3 +1,5 @@
+using FloreriaBautista.Helpers;
+
 namespace FloreriaBautista.Models.Entities;
 
 public class InventoryItem
@@ -6,7 +8,7 @@ public class InventoryItem
     public string  Nombre        { get; set; } = string.Empty;
     public int     StockActual   { get; set; } = 0;
     public int     StockMinimo   { get; set; } = 0;
-    public string  Sucursal      { get; set; } = string.Empty;
+    public string  Tipo          { get; set; } = TipoInsumo.INSUMO; // FLOR / INSUMO
     public decimal PrecioCosto   { get; set; } = 0;
     public bool    EsFlorPrimaria { get; set; } = false;
     public bool    SumaAlCosto   { get; set; } = true;

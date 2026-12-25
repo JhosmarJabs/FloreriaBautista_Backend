@@ -5,7 +5,7 @@ namespace FloreriaBautista.Services.Interfaces;
 
 /// <summary>
 /// Operaciones sobre solicitudes de venta instantanea.
-/// Bloque 2: creacion de solicitudes y calculo de limite efectivo.
+/// Bloque 2: creacion y consulta de solicitudes.
 /// Bloque 3: decision (aceptar/rechazar), listado admin.
 /// </summary>
 public interface IInstantSaleService
@@ -14,7 +14,7 @@ public interface IInstantSaleService
 
     /// <summary>
     /// Crea una solicitud de venta instantanea. Aplica rechazos automaticos
-    /// por producto no habilitado o por cantidad excedida del limite efectivo.
+    /// por producto no habilitado o por cantidad mayor al maximo del producto.
     /// </summary>
     Task<InstantSaleResponseDto> CrearSolicitudAsync(Guid customerId, CreateInstantSaleRequestDto request);
 
@@ -23,12 +23,6 @@ public interface IInstantSaleService
     /// Solo el cliente dueno puede consultarla.
     /// </summary>
     Task<InstantSaleResponseDto> ObtenerSolicitudAsync(Guid customerId, Guid solicitudId);
-
-    /// <summary>
-    /// Calcula el limite efectivo de venta instantanea para un producto.
-    /// Reutilizable por Bloques 3 y 4.
-    /// </summary>
-    Task<int> CalcularLimiteEfectivoAsync(Guid productId);
 
     // ── Bloque 3: Decision y listado admin ────────────────────────
 

@@ -125,6 +125,9 @@ public class AdminMobileSyncController : ControllerBase
                 .ToListAsync();
         }
 
+        // COMPAT-SUCURSAL-1.1.1: la app 1.1.1 guarda y filtra por «sucursal».
+        foreach (var insumo in resultado.Inventario) insumo.Sucursal = insumo.Tipo;
+
         return Ok(ApiResponseDto<AdminMobileSyncResponseDto>.Ok(resultado));
     }
 }

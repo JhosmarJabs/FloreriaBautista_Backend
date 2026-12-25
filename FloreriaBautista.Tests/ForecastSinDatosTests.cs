@@ -26,12 +26,12 @@ public class ForecastSinDatosTests
         var insumo = new InventoryItem
         {
             Id = Guid.NewGuid(), Nombre = "Insumo sin ventas", StockActual = stock,
-            StockMinimo = minimo, Sucursal = "MATRIZ", UnidadMedida = "pza", Activo = true
+            StockMinimo = minimo, Tipo = "FLOR", UnidadMedida = "pza", Activo = true
         };
         ctx.Db.InventoryItems.Add(insumo);
         await ctx.Db.SaveChangesAsync();
 
-        var svc = new ForecastService(ctx.Db, ctx.Fechas, null!, null!,
+        var svc = new ForecastService(ctx.Db, null!,
             new MemoryCache(new MemoryCacheOptions()), NullLogger<ForecastService>.Instance);
 
         var r = await svc.GenerarRecomendacionAsync(insumo.Id);

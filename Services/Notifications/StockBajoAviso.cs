@@ -6,7 +6,7 @@ namespace FloreriaBautista.Services.Notifications;
 /// <summary>
 /// Regla única del aviso STOCK_BAJO: solo en la transición de por-encima a por-debajo
 /// del mínimo, y suprimido si ya existe una notificación no leída reciente (24 h).
-/// La usan el movimiento manual de inventario y las salidas por venta de OrderService.
+/// La usa el movimiento manual de inventario; las ventas no tocan insumos.
 /// Nunca lanza: un fallo al notificar no debe romper la operación que ya se guardó.
 /// </summary>
 internal static class StockBajoAviso

@@ -12,7 +12,6 @@ public class ForecastResultDto
     public int    RangoSuperior           { get; set; }
     public string NivelConfianza          { get; set; } = "SIN_DATOS";
     public int    StockActual             { get; set; }
-    public int    DemandaFuturaConfirmada { get; set; }
     public ForecastFactorsDto Factores    { get; set; } = new();
     public string MetodoCalculo           { get; set; } = "Modelo matemático v1 — media ponderada con ajustes";
     public string Explicacion             { get; set; } = string.Empty;
@@ -25,10 +24,8 @@ public class ForecastFactorsDto
 {
     public decimal ConsumoPromedioReciente   { get; set; }
     public decimal Tendencia                 { get; set; }
-    public decimal DemandaNoCubierta         { get; set; }
     public decimal FactorTemporada           { get; set; } = 1.0m;
     public string? TemporadaDetectada        { get; set; }
     public decimal MermaEsperada             { get; set; }
     public decimal MargenSeguridad           { get; set; }
-    public int     PedidosAnticipadosSemana  { get; set; }
 }

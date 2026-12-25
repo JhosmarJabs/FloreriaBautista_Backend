@@ -31,7 +31,7 @@ public class ReportsServiceDashboardTests
 
     private static InventoryItem Insumo(string nombre, int actual, int minimo, bool activo = true) => new()
     {
-        Id = Guid.NewGuid(), Nombre = nombre, Sucursal = "PRINCIPAL",
+        Id = Guid.NewGuid(), Nombre = nombre, Tipo = "FLOR",
         StockActual = actual, StockMinimo = minimo, Activo = activo
     };
 
@@ -127,5 +127,29 @@ public class ReportsServiceDashboardTests
         Assert.Equal(totalEsperado, stats.TotalSales);
         Assert.Equal(pedidosEsperados, stats.OrderCount);
         Assert.Equal(stats.TotalSales / stats.OrderCount, stats.AverageTicket);
+    }
+
+    [Fact]
+    public async Task ReporteInventario_ExcluyeInsumosDadosDeBaja()
+    {
+        using var db = NuevaBd();
+        db.InventoryItems.AddRange(
+            Insumo("QA-IGUAL", 5, 5),
+            Insumo("QA-DEBAJO", 4, 5),
+            Insumo("QA-ARRIBA", 6, 5),
+            Insumo("QA-CERO", 0, 5),
+            Insumo("QA-INACTIVO-CERO", 0, 10, activo: false),
+            Insumo("QA-INACTIVO-BAJO", 3, 10, activo: false),
+            Insumo("QA-INACTIVO-OK", 20, 5, activo: false));
+        db.SaveChanges();
+        Assert.Equal(3, db.InventoryItems.Count(i => !i.Activo));
+
+        var reporte = await Servicio(db).ReporteInventarioAsync();
+
+        Assert.Equal(4, reporte.TotalInsumos);
+        Assert.Equal(2, reporte.InsumosBajoStock);
+        Assert.Equal(1, reporte.InsumosSinStock);
+        Assert.Equal(new[] { "QA-CERO", "QA-DEBAJO", "QA-IGUAL" },
+            reporte.BajoStock.Select(x => x.Nombre).ToArray());
     }
 }

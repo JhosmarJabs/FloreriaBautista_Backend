@@ -10,8 +10,6 @@ namespace FloreriaBautista.Services;
 public class ForecastService : IForecastService
 {
     private readonly AppDbContext          _context;
-    private readonly IFechaHelper          _fechas;
-    private readonly IAvailabilityService  _availability;
     private readonly IMlPredictionClient   _mlClient;
     private readonly IMemoryCache          _cache;
     private readonly ILogger<ForecastService> _logger;
@@ -19,16 +17,13 @@ public class ForecastService : IForecastService
     private static readonly decimal[] Pesos = [1.0m, 0.9m, 0.8m, 0.7m, 0.55m, 0.4m, 0.3m, 0.2m];
 
     public ForecastService(
-        AppDbContext context, IFechaHelper fechas,
-        IAvailabilityService availability, IMlPredictionClient mlClient,
+        AppDbContext context, IMlPredictionClient mlClient,
         IMemoryCache cache, ILogger<ForecastService> logger)
     {
-        _context      = context;
-        _fechas       = fechas;
-        _availability = availability;
-        _mlClient     = mlClient;
-        _cache        = cache;
-        _logger       = logger;
+        _context  = context;
+        _mlClient = mlClient;
+        _cache    = cache;
+        _logger   = logger;
     }
 
     public async Task<ForecastResultDto> GenerarRecomendacionAsync(Guid inventoryItemId)
@@ -45,9 +40,10 @@ public class ForecastService : IForecastService
         var semanaObjetivo = EtiquetaSemana(lunesObjetivo);
 
         // ── Consumo semanal histórico ─────────────────────────────
+        // Consumo = toda SALIDA que no sea merma (misma definición que el reporte de merma).
         var movimientos = await _context.InventoryMovements
             .Where(m => m.InventoryItemId == inventoryItemId && m.TipoMovimiento == "SALIDA"
-                     && m.MotivoCategoria == "VENTA")
+                     && m.MotivoCategoria != "MANIPULACION" && m.MotivoCategoria != "CADUCIDAD")
             .OrderBy(m => m.FechaHora)
             .Select(m => new { m.FechaHora, m.Cantidad })
             .ToListAsync();
@@ -107,16 +103,7 @@ public class ForecastService : IForecastService
             tendencia = ult4 - prev4;
         }
 
-        // ── 3. DEMANDA NO CUBIERTA ───────────────────────────────
-        var hace4Semanas = _fechas.InicioDelDiaUtc(lunesT.AddDays(-21));
-        var finSemanaT   = _fechas.InicioDelDiaUtc(lunesT.AddDays(7));
-        var totalDemandaNoCubierta = await _context.UncoveredDemands
-            .Where(d => d.InventoryItemId == inventoryItemId
-                     && d.FechaRegistro >= hace4Semanas && d.FechaRegistro < finSemanaT)
-            .SumAsync(d => (int?)d.Deficit) ?? 0;
-        var demandaExtra = totalDemandaNoCubierta / 4.0m;
-
-        // ── 4. TEMPORADA ─────────────────────────────────────────
+        // ── 3. TEMPORADA ─────────────────────────────────────────
         var festividades = await _context.Catalogos
             .Where(c => c.Activo && c.MesDiaInicio != null && c.MesDiaFin != null)
             .Select(c => new { c.Nombre, c.MesDiaInicio, c.MesDiaFin })
@@ -141,41 +128,27 @@ public class ForecastService : IForecastService
             }
         }
 
-        // ── 5. CONSUMO PREDICHO ──────────────────────────────────
-        var consumoPredicho = (consumoReciente + tendencia + demandaExtra) * factorTemporada;
+        // ── 4. CONSUMO PREDICHO ──────────────────────────────────
+        var consumoPredicho = (consumoReciente + tendencia) * factorTemporada;
         consumoPredicho = Math.Max(0, consumoPredicho);
 
-        // ── 6. MERMA ESPERADA ────────────────────────────────────
+        // ── 5. MERMA ESPERADA ────────────────────────────────────
         var mermaEsperada = consumoPredicho * (decimal)item.FactorMermaUso;
 
-        // ── 7. PEDIDOS ANTICIPADOS ───────────────────────────────
-        var inicioObj = lunesObjetivo.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
-        var finObj    = lunesObjetivo.AddDays(7).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
-        var demandaFutura = await _context.OrderItems
-            .Where(oi => oi.Order.TipoPedido == "ANTICIPADO"
-                      && oi.Order.EstadoPedido != "CANCELADO"
-                      && oi.Order.EstadoPedido != "ENTREGADO"
-                      && oi.Order.FechaEntrega >= lunesObjetivo
-                      && oi.Order.FechaEntrega < lunesObjetivo.AddDays(7))
-            .Join(_context.ProductRecipes.Where(r => r.InventoryItemId == inventoryItemId),
-                  oi => oi.ProductId, r => r.ProductId,
-                  (oi, r) => oi.Cantidad * r.CantidadRequerida)
-            .SumAsync(x => (int?)x) ?? 0;
-
-        // ── 8. CANTIDAD RECOMENDADA ──────────────────────────────
-        var necesidad = consumoPredicho + mermaEsperada + demandaFutura;
+        // ── 6. CANTIDAD RECOMENDADA ──────────────────────────────
+        var necesidad = consumoPredicho + mermaEsperada;
         var margenSeguridad = necesidad * settings.MargenSeguridadPorcentaje;
         var cantidadRecomendada = (int)Math.Round(necesidad + margenSeguridad - item.StockActual,
                                                    MidpointRounding.AwayFromZero);
         cantidadRecomendada = Math.Max(0, cantidadRecomendada);
 
-        // ── 9. RANGO ─────────────────────────────────────────────
+        // ── 7. RANGO ─────────────────────────────────────────────
         var consumos = semanasOrdenadas.TakeLast(Math.Min(8, totalSemanas)).Select(s => (double)s.Consumo).ToList();
         var variabilidad = consumos.Count > 1 ? StdDev(consumos) : 0;
         var rangoInf = Math.Max(0, cantidadRecomendada - (int)Math.Round(variabilidad));
         var rangoSup = cantidadRecomendada + (int)Math.Round(variabilidad);
 
-        // ── 10. CONFIANZA ────────────────────────────────────────
+        // ── 8. CONFIANZA ────────────────────────────────────────
         string confianza;
         if (totalSemanas >= 8 && consumoReciente > 0 && (decimal)variabilidad / consumoReciente < 0.3m)
             confianza = "ALTA";
@@ -195,14 +168,9 @@ public class ForecastService : IForecastService
                 decimal Promedio(int semanas) => Math.Round(
                     Enumerable.Range(0, semanas).Select(i => ConsumoDe(lunesT.AddDays(-7 * i))).Average(), 2);
 
-                var numPedidos = await _context.OrderItems
-                    .Where(oi => oi.Order.EstadoPedido == "ENTREGADO"
-                              && oi.Order.FechaCreacion >= inicioObj.AddDays(-7)
-                              && oi.Order.FechaCreacion < inicioObj)
-                    .Join(_context.ProductRecipes.Where(r => r.InventoryItemId == inventoryItemId),
-                          oi => oi.ProductId, r => r.ProductId, (oi, r) => oi.OrderId)
-                    .Distinct()
-                    .CountAsync();
+                // El modelo se entrenó con el número de pedidos de la semana t. Las ventas ya no
+                // tocan insumos: se aproxima con los movimientos de consumo de esa semana.
+                var numPedidos = movimientos.Count(m => LunesDe(m.FechaHora) == lunesT);
 
                 var cantT  = ConsumoDe(lunesT);
                 var cantT1 = ConsumoDe(lunesT.AddDays(-7));
@@ -241,11 +209,9 @@ public class ForecastService : IForecastService
             $"Recomendación: comprar {cantidadRecomendada} {unidad} de {item.Nombre} para {semanaObjetivo}. " +
             $"Consumo promedio reciente ({n} sem): {consumoReciente:F1}. " +
             (tendencia != 0 ? $"Tendencia: {(tendencia > 0 ? "+" : "")}{tendencia:F1} (demanda {(tendencia > 0 ? "creciente" : "decreciente")}). " : "") +
-            (demandaExtra > 0 ? $"Demanda no cubierta (promedio semanal): {demandaExtra:F1}. " : "") +
             (temporadaDetectada != null ? $"Temporada detectada: '{temporadaDetectada}' (factor ×{factorTemporada:F2}). " : "") +
             $"Merma esperada: {item.FactorMermaUso:P0} = {mermaEsperada:F1}. " +
             $"Margen de seguridad: {settings.MargenSeguridadPorcentaje:P0} = {margenSeguridad:F1}. " +
-            (demandaFutura > 0 ? $"Pedidos anticipados confirmados para esa semana: {demandaFutura}. " : "") +
             $"Stock actual: {item.StockActual}. " +
             $"Necesidad total: {necesidad:F1} → {(int)Math.Round(necesidad + margenSeguridad)}. Menos stock: {cantidadRecomendada}. " +
             $"Rango sugerido: {rangoInf}–{rangoSup} (confianza {confianza}" +
@@ -267,17 +233,14 @@ public class ForecastService : IForecastService
             RangoSuperior           = rangoSup,
             NivelConfianza          = confianza,
             StockActual             = item.StockActual,
-            DemandaFuturaConfirmada = demandaFutura,
             Factores = new ForecastFactorsDto
             {
                 ConsumoPromedioReciente  = Math.Round(consumoReciente, 2),
                 Tendencia                = Math.Round(tendencia, 2),
-                DemandaNoCubierta        = Math.Round(demandaExtra, 2),
                 FactorTemporada          = factorTemporada,
                 TemporadaDetectada       = temporadaDetectada,
                 MermaEsperada            = Math.Round(mermaEsperada, 2),
-                MargenSeguridad          = Math.Round(margenSeguridad, 2),
-                PedidosAnticipadosSemana = demandaFutura
+                MargenSeguridad          = Math.Round(margenSeguridad, 2)
             },
             Explicacion             = explicacion,
             PrediccionML            = prediccionMl,

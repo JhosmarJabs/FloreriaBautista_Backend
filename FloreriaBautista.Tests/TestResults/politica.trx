@@ -1,0 +1,184 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TestRun id="f88d2182-f9d9-46b4-8dc0-e2f81369f6f7" name="Josmar@DESKTOP-UHDUFD1 2026-10-29 11:48:49" runUser="DESKTOP-UHDUFD1\Josmar" xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010">
+  <Times creation="2026-10-29T11:48:49.1608569-06:00" queuing="2026-10-29T11:48:49.1608576-06:00" start="2026-10-29T11:48:45.9006398-06:00" finish="2026-10-29T11:48:49.2669489-06:00" />
+  <TestSettings name="default" id="cbec7e69-94ea-4162-9dd6-da96b782cb05">
+    <Deployment runDeploymentRoot="Josmar_DESKTOP-UHDUFD1_2026-10-29_11_48_49" />
+  </TestSettings>
+  <Results>
+    <UnitTestResult executionId="a088cd8b-6953-434c-8bad-9fe6da4b9ce7" testId="079d3f55-e1c4-5941-4cfe-4556974d6644" testName="FloreriaBautista.Tests.PoliticaRenovacionTests.CerradoPorOtroMotivo_Rechaza_AunqueEsteEnVentana(motivo: &quot;LOGOUT_TODAS&quot;)" computerName="DESKTOP-UHDUFD1" duration="00:00:00.0009374" startTime="2026-10-29T11:48:49.0663513-06:00" endTime="2026-10-29T11:48:49.0663518-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="a088cd8b-6953-434c-8bad-9fe6da4b9ce7" />
+    <UnitTestResult executionId="654c82b0-01f1-43fc-97c9-ce25091f7755" testId="420526fe-f6c6-0163-4373-5674cf5c9535" testName="FloreriaBautista.Tests.PoliticaRenovacionTests.FueraDeVentana_SinDeteccion_Rechaza" computerName="DESKTOP-UHDUFD1" duration="00:00:00.0003558" startTime="2026-10-29T11:48:49.1001051-06:00" endTime="2026-10-29T11:48:49.1001052-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="654c82b0-01f1-43fc-97c9-ce25091f7755" />
+    <UnitTestResult executionId="25477aff-a7b5-4b2a-8459-202560385fcf" testId="f2f76fe7-d98e-44ef-9519-90fe5c71efa6" testName="FloreriaBautista.Tests.PoliticaRenovacionTests.VentanaCero_RotadoInmediato_ReusoDetectado" computerName="DESKTOP-UHDUFD1" duration="00:00:00.0002927" startTime="2026-10-29T11:48:49.0937979-06:00" endTime="2026-10-29T11:48:49.0937981-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="25477aff-a7b5-4b2a-8459-202560385fcf" />
+    <UnitTestResult executionId="fde0aa83-b5ba-4b8b-b5d1-65a0acb1e3f3" testId="cb52ee27-9a43-98b9-5c63-f1e44fcb3903" testName="FloreriaBautista.Tests.PoliticaRenovacionTests.BordeVentana_MasUnSegundo_ReusoDetectado" computerName="DESKTOP-UHDUFD1" duration="00:00:00.0002895" startTime="2026-10-29T11:48:49.0677351-06:00" endTime="2026-10-29T11:48:49.0677352-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="fde0aa83-b5ba-4b8b-b5d1-65a0acb1e3f3" />
+    <UnitTestResult executionId="c9998cf5-ef4c-4de9-9969-05a80d822e78" testId="1aae3e10-5fb8-9fbd-ebd1-665a0079b799" testName="FloreriaBautista.Tests.PoliticaRenovacionTests.CuentaInactiva_ConRotadoEnVentana_Rechaza" computerName="DESKTOP-UHDUFD1" duration="00:00:00.0003620" startTime="2026-10-29T11:48:49.0929852-06:00" endTime="2026-10-29T11:48:49.0929854-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="c9998cf5-ef4c-4de9-9969-05a80d822e78" />
+    <UnitTestResult executionId="86825d9a-d9b6-402d-856a-1225cc97313b" testId="3c2a6bf2-72af-d75a-d3ce-2a47672aae2f" testName="FloreriaBautista.Tests.PoliticaRenovacionTests.Activo_Rota" computerName="DESKTOP-UHDUFD1" duration="00:00:00.0002239" startTime="2026-10-29T11:48:49.0678550-06:00" endTime="2026-10-29T11:48:49.0678551-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="86825d9a-d9b6-402d-856a-1225cc97313b" />
+    <UnitTestResult executionId="892ff287-48e7-4331-b265-58f9cc529e4d" testId="e99053e0-1b12-9553-130e-0eb6828493a1" testName="FloreriaBautista.Tests.PoliticaRenovacionTests.UsadoSinMotivo_Rechaza" computerName="DESKTOP-UHDUFD1" duration="00:00:00.0004395" startTime="2026-10-29T11:48:49.0934275-06:00" endTime="2026-10-29T11:48:49.0934278-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="892ff287-48e7-4331-b265-58f9cc529e4d" />
+    <UnitTestResult executionId="3e107352-b04b-4a41-a2dc-c20aeb6570fc" testId="cbd14f59-0fea-17dc-fd04-c2346ea0a7cb" testName="FloreriaBautista.Tests.PoliticaRenovacionTests.RotadoEnVentana_SucesorDeOtroTipo_Rechaza" computerName="DESKTOP-UHDUFD1" duration="00:00:00.0002926" startTime="2026-10-29T11:48:49.0996978-06:00" endTime="2026-10-29T11:48:49.0996979-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="3e107352-b04b-4a41-a2dc-c20aeb6570fc" />
+    <UnitTestResult executionId="6045d150-17b4-464a-9687-2e799db1bf8a" testId="22cb9238-f519-c3a4-301a-c9812f519acc" testName="FloreriaBautista.Tests.PoliticaRenovacionTests.OtroTipo_Rechaza" computerName="DESKTOP-UHDUFD1" duration="00:00:00.0002583" startTime="2026-10-29T11:48:49.0995744-06:00" endTime="2026-10-29T11:48:49.0995746-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="6045d150-17b4-464a-9687-2e799db1bf8a" />
+    <UnitTestResult executionId="cd06f338-ac4f-40d7-9820-419c31407442" testId="f85753cf-61e3-9a7e-3cb5-48ac86e65d1c" testName="FloreriaBautista.Tests.PoliticaRenovacionTests.RotadoEnVentana_SinSucesor_Rechaza" computerName="DESKTOP-UHDUFD1" duration="00:00:00.0002003" startTime="2026-10-29T11:48:49.0998465-06:00" endTime="2026-10-29T11:48:49.0998467-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="cd06f338-ac4f-40d7-9820-419c31407442" />
+    <UnitTestResult executionId="034760bb-27ea-445a-98ef-c921feb0ed10" testId="aa6e0852-cad8-d7a9-343f-a8c1784e969b" testName="FloreriaBautista.Tests.PoliticaRenovacionTests.Vencido_Rechaza" computerName="DESKTOP-UHDUFD1" duration="00:00:00.0003354" startTime="2026-10-29T11:48:49.1002301-06:00" endTime="2026-10-29T11:48:49.1002303-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="034760bb-27ea-445a-98ef-c921feb0ed10" />
+    <UnitTestResult executionId="a9ccbdba-0193-4c10-8451-a3f1f7901edf" testId="31a02a47-debe-5c4c-4440-c49a37676065" testName="FloreriaBautista.Tests.PoliticaRenovacionTests.BordeVentana_Igual_Reintenta" computerName="DESKTOP-UHDUFD1" duration="00:00:00.0003370" startTime="2026-10-29T11:48:49.0999790-06:00" endTime="2026-10-29T11:48:49.0999792-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="a9ccbdba-0193-4c10-8451-a3f1f7901edf" />
+    <UnitTestResult executionId="565d1334-4691-424c-a564-673142f18afb" testId="93a878b3-a429-4e67-14ab-074a7c76f61a" testName="FloreriaBautista.Tests.PoliticaRenovacionTests.RotadoEnVentana_SucesorUsado_Rechaza" computerName="DESKTOP-UHDUFD1" duration="00:00:00.0300332" startTime="2026-10-29T11:48:49.0579289-06:00" endTime="2026-10-29T11:48:49.0579782-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="565d1334-4691-424c-a564-673142f18afb" />
+    <UnitTestResult executionId="fe2f0d5a-fc27-40e1-86dd-dbd63df74ec4" testId="772d0f9f-9286-358b-8823-417df63d1708" testName="FloreriaBautista.Tests.PoliticaRenovacionTests.CerradoPorOtroMotivo_Rechaza_AunqueEsteEnVentana(motivo: &quot;REUSO_DETECTADO&quot;)" computerName="DESKTOP-UHDUFD1" duration="00:00:00.0000117" startTime="2026-10-29T11:48:49.0676129-06:00" endTime="2026-10-29T11:48:49.0676130-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="fe2f0d5a-fc27-40e1-86dd-dbd63df74ec4" />
+    <UnitTestResult executionId="e2db6cfe-9693-4e56-9e2c-2462f5f8d709" testId="ebcb5b62-3884-ebe2-76c4-c6b72f249983" testName="FloreriaBautista.Tests.PoliticaRenovacionTests.VencidoExacto_Rechaza" computerName="DESKTOP-UHDUFD1" duration="00:00:00.0003678" startTime="2026-10-29T11:48:49.0941004-06:00" endTime="2026-10-29T11:48:49.0941006-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="e2db6cfe-9693-4e56-9e2c-2462f5f8d709" />
+    <UnitTestResult executionId="2068933e-3a96-44cf-bc83-640d63f8ab3f" testId="c002e3cd-51f6-eeee-f953-1ee6ac63ed93" testName="FloreriaBautista.Tests.PoliticaRenovacionTests.CuentaInactiva_Rechaza" computerName="DESKTOP-UHDUFD1" duration="00:00:00.0002897" startTime="2026-10-29T11:48:49.0992966-06:00" endTime="2026-10-29T11:48:49.0992969-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="2068933e-3a96-44cf-bc83-640d63f8ab3f" />
+    <UnitTestResult executionId="9afb503d-9f60-4398-bbba-641b33c6ed26" testId="e5d6c305-f749-7fc2-2a4d-90ded5e2b0a3" testName="FloreriaBautista.Tests.PoliticaRenovacionTests.RotadoEnVentana_SucesorVencido_Rechaza" computerName="DESKTOP-UHDUFD1" duration="00:00:00.0003674" startTime="2026-10-29T11:48:49.0947023-06:00" endTime="2026-10-29T11:48:49.0947025-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="9afb503d-9f60-4398-bbba-641b33c6ed26" />
+    <UnitTestResult executionId="e774a599-7746-4be5-89f1-d6bee9175af9" testId="aee327ed-fbc9-02bc-30cb-9a16565d59cd" testName="FloreriaBautista.Tests.PoliticaRenovacionTests.RotadoEnVentana_SucesorActivo_Reintenta" computerName="DESKTOP-UHDUFD1" duration="00:00:00.0002859" startTime="2026-10-29T11:48:49.0944960-06:00" endTime="2026-10-29T11:48:49.0944962-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="e774a599-7746-4be5-89f1-d6bee9175af9" />
+    <UnitTestResult executionId="f4571ad7-896c-4802-a3e2-68f3cca8004a" testId="187726b1-eece-8b01-57db-838779c14188" testName="FloreriaBautista.Tests.PoliticaRenovacionTests.Inexistente_Rechaza" computerName="DESKTOP-UHDUFD1" duration="00:00:00.0001549" startTime="2026-10-29T11:48:49.0925144-06:00" endTime="2026-10-29T11:48:49.0925147-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="f4571ad7-896c-4802-a3e2-68f3cca8004a" />
+    <UnitTestResult executionId="a3ed44d8-e439-412f-9c05-6297731d35f5" testId="c129cfa9-f46b-7090-cd0a-834bbb8b0f74" testName="FloreriaBautista.Tests.PoliticaRenovacionTests.CerradoPorOtroMotivo_Rechaza_AunqueEsteEnVentana(motivo: &quot;CUENTA_INACTIVA&quot;)" computerName="DESKTOP-UHDUFD1" duration="00:00:00.0003038" startTime="2026-10-29T11:48:49.0672422-06:00" endTime="2026-10-29T11:48:49.0672425-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="a3ed44d8-e439-412f-9c05-6297731d35f5" />
+    <UnitTestResult executionId="c5073a26-77ae-4b9d-9853-5b8c8c5ed083" testId="ae9c0134-ccae-3505-5ed2-9d409af9a5c6" testName="FloreriaBautista.Tests.PoliticaRenovacionTests.CerradoPorOtroMotivo_Rechaza_AunqueEsteEnVentana(motivo: &quot;RESET_PASSWORD&quot;)" computerName="DESKTOP-UHDUFD1" duration="00:00:00.0000230" startTime="2026-10-29T11:48:49.0673576-06:00" endTime="2026-10-29T11:48:49.0673577-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="c5073a26-77ae-4b9d-9853-5b8c8c5ed083" />
+    <UnitTestResult executionId="3d6125ea-031a-46f0-a3cc-e392ec29ef26" testId="81da0d43-3730-962e-d1c9-a5b1d911ddee" testName="FloreriaBautista.Tests.PoliticaRenovacionTests.RotadoEnVentana_SucesorDeOtroUsuario_Rechaza" computerName="DESKTOP-UHDUFD1" duration="00:00:00.0005985" startTime="2026-10-29T11:48:49.0936226-06:00" endTime="2026-10-29T11:48:49.0936228-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="3d6125ea-031a-46f0-a3cc-e392ec29ef26" />
+    <UnitTestResult executionId="a4765746-028c-4d03-a1a0-829cfd36be63" testId="5e1c1533-f84a-6650-97c6-fdca2d8d09f8" testName="FloreriaBautista.Tests.PoliticaRenovacionTests.Reintento_NoDependeDeLaDeteccion" computerName="DESKTOP-UHDUFD1" duration="00:00:00.0002686" startTime="2026-10-29T11:48:49.0994500-06:00" endTime="2026-10-29T11:48:49.0994502-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="a4765746-028c-4d03-a1a0-829cfd36be63" />
+    <UnitTestResult executionId="3c44f221-b776-44b1-9c50-b0ae012e1e60" testId="47f1b16a-c541-1c04-9ac4-f47fb9810eab" testName="FloreriaBautista.Tests.PoliticaRenovacionTests.CerradoPorOtroMotivo_Rechaza_AunqueEsteEnVentana(motivo: &quot;LOGOUT&quot;)" computerName="DESKTOP-UHDUFD1" duration="00:00:00.0000140" startTime="2026-10-29T11:48:49.0674631-06:00" endTime="2026-10-29T11:48:49.0674632-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="3c44f221-b776-44b1-9c50-b0ae012e1e60" />
+    <UnitTestResult executionId="c82ff0e8-c047-4257-8bde-2f17baf3f646" testId="66787bfd-a9ba-5f0f-3fdf-2fe78c9d4c39" testName="FloreriaBautista.Tests.PoliticaRenovacionTests.VentanaCero_SinDeteccion_Rechaza" computerName="DESKTOP-UHDUFD1" duration="00:00:00.0002888" startTime="2026-10-29T11:48:49.0943598-06:00" endTime="2026-10-29T11:48:49.0943600-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="c82ff0e8-c047-4257-8bde-2f17baf3f646" />
+    <UnitTestResult executionId="86361582-540e-4469-9747-dad6363cd606" testId="d97a07b7-3a9b-735f-3e74-df4f743eb8ca" testName="FloreriaBautista.Tests.PoliticaRenovacionTests.RotadoSinCerradoEn_SeTrataFueraDeVentana" computerName="DESKTOP-UHDUFD1" duration="00:00:00.0003225" startTime="2026-10-29T11:48:49.0679691-06:00" endTime="2026-10-29T11:48:49.0679692-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="86361582-540e-4469-9747-dad6363cd606" />
+  </Results>
+  <TestDefinitions>
+    <UnitTest name="FloreriaBautista.Tests.PoliticaRenovacionTests.Inexistente_Rechaza" storage="d:\floreriabautista_dev\backend\floreriabautista.tests\bin\debug\net8.0\floreriabautista.tests.dll" id="187726b1-eece-8b01-57db-838779c14188">
+      <Execution id="f4571ad7-896c-4802-a3e2-68f3cca8004a" />
+      <TestMethod codeBase="D:\FloreriaBautista_Dev\Backend\FloreriaBautista.Tests\bin\Debug\net8.0\FloreriaBautista.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="FloreriaBautista.Tests.PoliticaRenovacionTests" name="Inexistente_Rechaza" />
+    </UnitTest>
+    <UnitTest name="FloreriaBautista.Tests.PoliticaRenovacionTests.VentanaCero_RotadoInmediato_ReusoDetectado" storage="d:\floreriabautista_dev\backend\floreriabautista.tests\bin\debug\net8.0\floreriabautista.tests.dll" id="f2f76fe7-d98e-44ef-9519-90fe5c71efa6">
+      <Execution id="25477aff-a7b5-4b2a-8459-202560385fcf" />
+      <TestMethod codeBase="D:\FloreriaBautista_Dev\Backend\FloreriaBautista.Tests\bin\Debug\net8.0\FloreriaBautista.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="FloreriaBautista.Tests.PoliticaRenovacionTests" name="VentanaCero_RotadoInmediato_ReusoDetectado" />
+    </UnitTest>
+    <UnitTest name="FloreriaBautista.Tests.PoliticaRenovacionTests.RotadoEnVentana_SucesorUsado_Rechaza" storage="d:\floreriabautista_dev\backend\floreriabautista.tests\bin\debug\net8.0\floreriabautista.tests.dll" id="93a878b3-a429-4e67-14ab-074a7c76f61a">
+      <Execution id="565d1334-4691-424c-a564-673142f18afb" />
+      <TestMethod codeBase="D:\FloreriaBautista_Dev\Backend\FloreriaBautista.Tests\bin\Debug\net8.0\FloreriaBautista.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="FloreriaBautista.Tests.PoliticaRenovacionTests" name="RotadoEnVentana_SucesorUsado_Rechaza" />
+    </UnitTest>
+    <UnitTest name="FloreriaBautista.Tests.PoliticaRenovacionTests.Vencido_Rechaza" storage="d:\floreriabautista_dev\backend\floreriabautista.tests\bin\debug\net8.0\floreriabautista.tests.dll" id="aa6e0852-cad8-d7a9-343f-a8c1784e969b">
+      <Execution id="034760bb-27ea-445a-98ef-c921feb0ed10" />
+      <TestMethod codeBase="D:\FloreriaBautista_Dev\Backend\FloreriaBautista.Tests\bin\Debug\net8.0\FloreriaBautista.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="FloreriaBautista.Tests.PoliticaRenovacionTests" name="Vencido_Rechaza" />
+    </UnitTest>
+    <UnitTest name="FloreriaBautista.Tests.PoliticaRenovacionTests.Activo_Rota" storage="d:\floreriabautista_dev\backend\floreriabautista.tests\bin\debug\net8.0\floreriabautista.tests.dll" id="3c2a6bf2-72af-d75a-d3ce-2a47672aae2f">
+      <Execution id="86825d9a-d9b6-402d-856a-1225cc97313b" />
+      <TestMethod codeBase="D:\FloreriaBautista_Dev\Backend\FloreriaBautista.Tests\bin\Debug\net8.0\FloreriaBautista.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="FloreriaBautista.Tests.PoliticaRenovacionTests" name="Activo_Rota" />
+    </UnitTest>
+    <UnitTest name="FloreriaBautista.Tests.PoliticaRenovacionTests.RotadoEnVentana_SucesorVencido_Rechaza" storage="d:\floreriabautista_dev\backend\floreriabautista.tests\bin\debug\net8.0\floreriabautista.tests.dll" id="e5d6c305-f749-7fc2-2a4d-90ded5e2b0a3">
+      <Execution id="9afb503d-9f60-4398-bbba-641b33c6ed26" />
+      <TestMethod codeBase="D:\FloreriaBautista_Dev\Backend\FloreriaBautista.Tests\bin\Debug\net8.0\FloreriaBautista.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="FloreriaBautista.Tests.PoliticaRenovacionTests" name="RotadoEnVentana_SucesorVencido_Rechaza" />
+    </UnitTest>
+    <UnitTest name="FloreriaBautista.Tests.PoliticaRenovacionTests.Reintento_NoDependeDeLaDeteccion" storage="d:\floreriabautista_dev\backend\floreriabautista.tests\bin\debug\net8.0\floreriabautista.tests.dll" id="5e1c1533-f84a-6650-97c6-fdca2d8d09f8">
+      <Execution id="a4765746-028c-4d03-a1a0-829cfd36be63" />
+      <TestMethod codeBase="D:\FloreriaBautista_Dev\Backend\FloreriaBautista.Tests\bin\Debug\net8.0\FloreriaBautista.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="FloreriaBautista.Tests.PoliticaRenovacionTests" name="Reintento_NoDependeDeLaDeteccion" />
+    </UnitTest>
+    <UnitTest name="FloreriaBautista.Tests.PoliticaRenovacionTests.OtroTipo_Rechaza" storage="d:\floreriabautista_dev\backend\floreriabautista.tests\bin\debug\net8.0\floreriabautista.tests.dll" id="22cb9238-f519-c3a4-301a-c9812f519acc">
+      <Execution id="6045d150-17b4-464a-9687-2e799db1bf8a" />
+      <TestMethod codeBase="D:\FloreriaBautista_Dev\Backend\FloreriaBautista.Tests\bin\Debug\net8.0\FloreriaBautista.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="FloreriaBautista.Tests.PoliticaRenovacionTests" name="OtroTipo_Rechaza" />
+    </UnitTest>
+    <UnitTest name="FloreriaBautista.Tests.PoliticaRenovacionTests.CerradoPorOtroMotivo_Rechaza_AunqueEsteEnVentana(motivo: &quot;LOGOUT_TODAS&quot;)" storage="d:\floreriabautista_dev\backend\floreriabautista.tests\bin\debug\net8.0\floreriabautista.tests.dll" id="079d3f55-e1c4-5941-4cfe-4556974d6644">
+      <Execution id="a088cd8b-6953-434c-8bad-9fe6da4b9ce7" />
+      <TestMethod codeBase="D:\FloreriaBautista_Dev\Backend\FloreriaBautista.Tests\bin\Debug\net8.0\FloreriaBautista.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="FloreriaBautista.Tests.PoliticaRenovacionTests" name="CerradoPorOtroMotivo_Rechaza_AunqueEsteEnVentana" />
+    </UnitTest>
+    <UnitTest name="FloreriaBautista.Tests.PoliticaRenovacionTests.RotadoSinCerradoEn_SeTrataFueraDeVentana" storage="d:\floreriabautista_dev\backend\floreriabautista.tests\bin\debug\net8.0\floreriabautista.tests.dll" id="d97a07b7-3a9b-735f-3e74-df4f743eb8ca">
+      <Execution id="86361582-540e-4469-9747-dad6363cd606" />
+      <TestMethod codeBase="D:\FloreriaBautista_Dev\Backend\FloreriaBautista.Tests\bin\Debug\net8.0\FloreriaBautista.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="FloreriaBautista.Tests.PoliticaRenovacionTests" name="RotadoSinCerradoEn_SeTrataFueraDeVentana" />
+    </UnitTest>
+    <UnitTest name="FloreriaBautista.Tests.PoliticaRenovacionTests.RotadoEnVentana_SucesorActivo_Reintenta" storage="d:\floreriabautista_dev\backend\floreriabautista.tests\bin\debug\net8.0\floreriabautista.tests.dll" id="aee327ed-fbc9-02bc-30cb-9a16565d59cd">
+      <Execution id="e774a599-7746-4be5-89f1-d6bee9175af9" />
+      <TestMethod codeBase="D:\FloreriaBautista_Dev\Backend\FloreriaBautista.Tests\bin\Debug\net8.0\FloreriaBautista.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="FloreriaBautista.Tests.PoliticaRenovacionTests" name="RotadoEnVentana_SucesorActivo_Reintenta" />
+    </UnitTest>
+    <UnitTest name="FloreriaBautista.Tests.PoliticaRenovacionTests.RotadoEnVentana_SucesorDeOtroUsuario_Rechaza" storage="d:\floreriabautista_dev\backend\floreriabautista.tests\bin\debug\net8.0\floreriabautista.tests.dll" id="81da0d43-3730-962e-d1c9-a5b1d911ddee">
+      <Execution id="3d6125ea-031a-46f0-a3cc-e392ec29ef26" />
+      <TestMethod codeBase="D:\FloreriaBautista_Dev\Backend\FloreriaBautista.Tests\bin\Debug\net8.0\FloreriaBautista.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="FloreriaBautista.Tests.PoliticaRenovacionTests" name="RotadoEnVentana_SucesorDeOtroUsuario_Rechaza" />
+    </UnitTest>
+    <UnitTest name="FloreriaBautista.Tests.PoliticaRenovacionTests.UsadoSinMotivo_Rechaza" storage="d:\floreriabautista_dev\backend\floreriabautista.tests\bin\debug\net8.0\floreriabautista.tests.dll" id="e99053e0-1b12-9553-130e-0eb6828493a1">
+      <Execution id="892ff287-48e7-4331-b265-58f9cc529e4d" />
+      <TestMethod codeBase="D:\FloreriaBautista_Dev\Backend\FloreriaBautista.Tests\bin\Debug\net8.0\FloreriaBautista.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="FloreriaBautista.Tests.PoliticaRenovacionTests" name="UsadoSinMotivo_Rechaza" />
+    </UnitTest>
+    <UnitTest name="FloreriaBautista.Tests.PoliticaRenovacionTests.CerradoPorOtroMotivo_Rechaza_AunqueEsteEnVentana(motivo: &quot;RESET_PASSWORD&quot;)" storage="d:\floreriabautista_dev\backend\floreriabautista.tests\bin\debug\net8.0\floreriabautista.tests.dll" id="ae9c0134-ccae-3505-5ed2-9d409af9a5c6">
+      <Execution id="c5073a26-77ae-4b9d-9853-5b8c8c5ed083" />
+      <TestMethod codeBase="D:\FloreriaBautista_Dev\Backend\FloreriaBautista.Tests\bin\Debug\net8.0\FloreriaBautista.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="FloreriaBautista.Tests.PoliticaRenovacionTests" name="CerradoPorOtroMotivo_Rechaza_AunqueEsteEnVentana" />
+    </UnitTest>
+    <UnitTest name="FloreriaBautista.Tests.PoliticaRenovacionTests.CuentaInactiva_Rechaza" storage="d:\floreriabautista_dev\backend\floreriabautista.tests\bin\debug\net8.0\floreriabautista.tests.dll" id="c002e3cd-51f6-eeee-f953-1ee6ac63ed93">
+      <Execution id="2068933e-3a96-44cf-bc83-640d63f8ab3f" />
+      <TestMethod codeBase="D:\FloreriaBautista_Dev\Backend\FloreriaBautista.Tests\bin\Debug\net8.0\FloreriaBautista.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="FloreriaBautista.Tests.PoliticaRenovacionTests" name="CuentaInactiva_Rechaza" />
+    </UnitTest>
+    <UnitTest name="FloreriaBautista.Tests.PoliticaRenovacionTests.RotadoEnVentana_SucesorDeOtroTipo_Rechaza" storage="d:\floreriabautista_dev\backend\floreriabautista.tests\bin\debug\net8.0\floreriabautista.tests.dll" id="cbd14f59-0fea-17dc-fd04-c2346ea0a7cb">
+      <Execution id="3e107352-b04b-4a41-a2dc-c20aeb6570fc" />
+      <TestMethod codeBase="D:\FloreriaBautista_Dev\Backend\FloreriaBautista.Tests\bin\Debug\net8.0\FloreriaBautista.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="FloreriaBautista.Tests.PoliticaRenovacionTests" name="RotadoEnVentana_SucesorDeOtroTipo_Rechaza" />
+    </UnitTest>
+    <UnitTest name="FloreriaBautista.Tests.PoliticaRenovacionTests.CerradoPorOtroMotivo_Rechaza_AunqueEsteEnVentana(motivo: &quot;CUENTA_INACTIVA&quot;)" storage="d:\floreriabautista_dev\backend\floreriabautista.tests\bin\debug\net8.0\floreriabautista.tests.dll" id="c129cfa9-f46b-7090-cd0a-834bbb8b0f74">
+      <Execution id="a3ed44d8-e439-412f-9c05-6297731d35f5" />
+      <TestMethod codeBase="D:\FloreriaBautista_Dev\Backend\FloreriaBautista.Tests\bin\Debug\net8.0\FloreriaBautista.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="FloreriaBautista.Tests.PoliticaRenovacionTests" name="CerradoPorOtroMotivo_Rechaza_AunqueEsteEnVentana" />
+    </UnitTest>
+    <UnitTest name="FloreriaBautista.Tests.PoliticaRenovacionTests.CuentaInactiva_ConRotadoEnVentana_Rechaza" storage="d:\floreriabautista_dev\backend\floreriabautista.tests\bin\debug\net8.0\floreriabautista.tests.dll" id="1aae3e10-5fb8-9fbd-ebd1-665a0079b799">
+      <Execution id="c9998cf5-ef4c-4de9-9969-05a80d822e78" />
+      <TestMethod codeBase="D:\FloreriaBautista_Dev\Backend\FloreriaBautista.Tests\bin\Debug\net8.0\FloreriaBautista.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="FloreriaBautista.Tests.PoliticaRenovacionTests" name="CuentaInactiva_ConRotadoEnVentana_Rechaza" />
+    </UnitTest>
+    <UnitTest name="FloreriaBautista.Tests.PoliticaRenovacionTests.BordeVentana_MasUnSegundo_ReusoDetectado" storage="d:\floreriabautista_dev\backend\floreriabautista.tests\bin\debug\net8.0\floreriabautista.tests.dll" id="cb52ee27-9a43-98b9-5c63-f1e44fcb3903">
+      <Execution id="fde0aa83-b5ba-4b8b-b5d1-65a0acb1e3f3" />
+      <TestMethod codeBase="D:\FloreriaBautista_Dev\Backend\FloreriaBautista.Tests\bin\Debug\net8.0\FloreriaBautista.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="FloreriaBautista.Tests.PoliticaRenovacionTests" name="BordeVentana_MasUnSegundo_ReusoDetectado" />
+    </UnitTest>
+    <UnitTest name="FloreriaBautista.Tests.PoliticaRenovacionTests.CerradoPorOtroMotivo_Rechaza_AunqueEsteEnVentana(motivo: &quot;REUSO_DETECTADO&quot;)" storage="d:\floreriabautista_dev\backend\floreriabautista.tests\bin\debug\net8.0\floreriabautista.tests.dll" id="772d0f9f-9286-358b-8823-417df63d1708">
+      <Execution id="fe2f0d5a-fc27-40e1-86dd-dbd63df74ec4" />
+      <TestMethod codeBase="D:\FloreriaBautista_Dev\Backend\FloreriaBautista.Tests\bin\Debug\net8.0\FloreriaBautista.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="FloreriaBautista.Tests.PoliticaRenovacionTests" name="CerradoPorOtroMotivo_Rechaza_AunqueEsteEnVentana" />
+    </UnitTest>
+    <UnitTest name="FloreriaBautista.Tests.PoliticaRenovacionTests.VentanaCero_SinDeteccion_Rechaza" storage="d:\floreriabautista_dev\backend\floreriabautista.tests\bin\debug\net8.0\floreriabautista.tests.dll" id="66787bfd-a9ba-5f0f-3fdf-2fe78c9d4c39">
+      <Execution id="c82ff0e8-c047-4257-8bde-2f17baf3f646" />
+      <TestMethod codeBase="D:\FloreriaBautista_Dev\Backend\FloreriaBautista.Tests\bin\Debug\net8.0\FloreriaBautista.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="FloreriaBautista.Tests.PoliticaRenovacionTests" name="VentanaCero_SinDeteccion_Rechaza" />
+    </UnitTest>
+    <UnitTest name="FloreriaBautista.Tests.PoliticaRenovacionTests.FueraDeVentana_SinDeteccion_Rechaza" storage="d:\floreriabautista_dev\backend\floreriabautista.tests\bin\debug\net8.0\floreriabautista.tests.dll" id="420526fe-f6c6-0163-4373-5674cf5c9535">
+      <Execution id="654c82b0-01f1-43fc-97c9-ce25091f7755" />
+      <TestMethod codeBase="D:\FloreriaBautista_Dev\Backend\FloreriaBautista.Tests\bin\Debug\net8.0\FloreriaBautista.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="FloreriaBautista.Tests.PoliticaRenovacionTests" name="FueraDeVentana_SinDeteccion_Rechaza" />
+    </UnitTest>
+    <UnitTest name="FloreriaBautista.Tests.PoliticaRenovacionTests.RotadoEnVentana_SinSucesor_Rechaza" storage="d:\floreriabautista_dev\backend\floreriabautista.tests\bin\debug\net8.0\floreriabautista.tests.dll" id="f85753cf-61e3-9a7e-3cb5-48ac86e65d1c">
+      <Execution id="cd06f338-ac4f-40d7-9820-419c31407442" />
+      <TestMethod codeBase="D:\FloreriaBautista_Dev\Backend\FloreriaBautista.Tests\bin\Debug\net8.0\FloreriaBautista.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="FloreriaBautista.Tests.PoliticaRenovacionTests" name="RotadoEnVentana_SinSucesor_Rechaza" />
+    </UnitTest>
+    <UnitTest name="FloreriaBautista.Tests.PoliticaRenovacionTests.BordeVentana_Igual_Reintenta" storage="d:\floreriabautista_dev\backend\floreriabautista.tests\bin\debug\net8.0\floreriabautista.tests.dll" id="31a02a47-debe-5c4c-4440-c49a37676065">
+      <Execution id="a9ccbdba-0193-4c10-8451-a3f1f7901edf" />
+      <TestMethod codeBase="D:\FloreriaBautista_Dev\Backend\FloreriaBautista.Tests\bin\Debug\net8.0\FloreriaBautista.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="FloreriaBautista.Tests.PoliticaRenovacionTests" name="BordeVentana_Igual_Reintenta" />
+    </UnitTest>
+    <UnitTest name="FloreriaBautista.Tests.PoliticaRenovacionTests.CerradoPorOtroMotivo_Rechaza_AunqueEsteEnVentana(motivo: &quot;LOGOUT&quot;)" storage="d:\floreriabautista_dev\backend\floreriabautista.tests\bin\debug\net8.0\floreriabautista.tests.dll" id="47f1b16a-c541-1c04-9ac4-f47fb9810eab">
+      <Execution id="3c44f221-b776-44b1-9c50-b0ae012e1e60" />
+      <TestMethod codeBase="D:\FloreriaBautista_Dev\Backend\FloreriaBautista.Tests\bin\Debug\net8.0\FloreriaBautista.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="FloreriaBautista.Tests.PoliticaRenovacionTests" name="CerradoPorOtroMotivo_Rechaza_AunqueEsteEnVentana" />
+    </UnitTest>
+    <UnitTest name="FloreriaBautista.Tests.PoliticaRenovacionTests.VencidoExacto_Rechaza" storage="d:\floreriabautista_dev\backend\floreriabautista.tests\bin\debug\net8.0\floreriabautista.tests.dll" id="ebcb5b62-3884-ebe2-76c4-c6b72f249983">
+      <Execution id="e2db6cfe-9693-4e56-9e2c-2462f5f8d709" />
+      <TestMethod codeBase="D:\FloreriaBautista_Dev\Backend\FloreriaBautista.Tests\bin\Debug\net8.0\FloreriaBautista.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="FloreriaBautista.Tests.PoliticaRenovacionTests" name="VencidoExacto_Rechaza" />
+    </UnitTest>
+  </TestDefinitions>
+  <TestEntries>
+    <TestEntry testId="079d3f55-e1c4-5941-4cfe-4556974d6644" executionId="a088cd8b-6953-434c-8bad-9fe6da4b9ce7" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="420526fe-f6c6-0163-4373-5674cf5c9535" executionId="654c82b0-01f1-43fc-97c9-ce25091f7755" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="f2f76fe7-d98e-44ef-9519-90fe5c71efa6" executionId="25477aff-a7b5-4b2a-8459-202560385fcf" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="cb52ee27-9a43-98b9-5c63-f1e44fcb3903" executionId="fde0aa83-b5ba-4b8b-b5d1-65a0acb1e3f3" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="1aae3e10-5fb8-9fbd-ebd1-665a0079b799" executionId="c9998cf5-ef4c-4de9-9969-05a80d822e78" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="3c2a6bf2-72af-d75a-d3ce-2a47672aae2f" executionId="86825d9a-d9b6-402d-856a-1225cc97313b" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="e99053e0-1b12-9553-130e-0eb6828493a1" executionId="892ff287-48e7-4331-b265-58f9cc529e4d" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="cbd14f59-0fea-17dc-fd04-c2346ea0a7cb" executionId="3e107352-b04b-4a41-a2dc-c20aeb6570fc" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="22cb9238-f519-c3a4-301a-c9812f519acc" executionId="6045d150-17b4-464a-9687-2e799db1bf8a" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="f85753cf-61e3-9a7e-3cb5-48ac86e65d1c" executionId="cd06f338-ac4f-40d7-9820-419c31407442" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="aa6e0852-cad8-d7a9-343f-a8c1784e969b" executionId="034760bb-27ea-445a-98ef-c921feb0ed10" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="31a02a47-debe-5c4c-4440-c49a37676065" executionId="a9ccbdba-0193-4c10-8451-a3f1f7901edf" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="93a878b3-a429-4e67-14ab-074a7c76f61a" executionId="565d1334-4691-424c-a564-673142f18afb" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="772d0f9f-9286-358b-8823-417df63d1708" executionId="fe2f0d5a-fc27-40e1-86dd-dbd63df74ec4" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="ebcb5b62-3884-ebe2-76c4-c6b72f249983" executionId="e2db6cfe-9693-4e56-9e2c-2462f5f8d709" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="c002e3cd-51f6-eeee-f953-1ee6ac63ed93" executionId="2068933e-3a96-44cf-bc83-640d63f8ab3f" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="e5d6c305-f749-7fc2-2a4d-90ded5e2b0a3" executionId="9afb503d-9f60-4398-bbba-641b33c6ed26" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="aee327ed-fbc9-02bc-30cb-9a16565d59cd" executionId="e774a599-7746-4be5-89f1-d6bee9175af9" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="187726b1-eece-8b01-57db-838779c14188" executionId="f4571ad7-896c-4802-a3e2-68f3cca8004a" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="c129cfa9-f46b-7090-cd0a-834bbb8b0f74" executionId="a3ed44d8-e439-412f-9c05-6297731d35f5" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="ae9c0134-ccae-3505-5ed2-9d409af9a5c6" executionId="c5073a26-77ae-4b9d-9853-5b8c8c5ed083" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="81da0d43-3730-962e-d1c9-a5b1d911ddee" executionId="3d6125ea-031a-46f0-a3cc-e392ec29ef26" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="5e1c1533-f84a-6650-97c6-fdca2d8d09f8" executionId="a4765746-028c-4d03-a1a0-829cfd36be63" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="47f1b16a-c541-1c04-9ac4-f47fb9810eab" executionId="3c44f221-b776-44b1-9c50-b0ae012e1e60" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="66787bfd-a9ba-5f0f-3fdf-2fe78c9d4c39" executionId="c82ff0e8-c047-4257-8bde-2f17baf3f646" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="d97a07b7-3a9b-735f-3e74-df4f743eb8ca" executionId="86361582-540e-4469-9747-dad6363cd606" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+  </TestEntries>
+  <TestLists>
+    <TestList name="Resultados sin formato de lista" id="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestList name="Todos los resultados cargados" id="19431567-8539-422a-85d7-44ee4e166bda" />
+  </TestLists>
+  <ResultSummary outcome="Completed">
+    <Counters total="26" executed="26" passed="26" failed="0" error="0" timeout="0" aborted="0" inconclusive="0" passedButRunAborted="0" notRunnable="0" notExecuted="0" disconnected="0" warning="0" completed="0" inProgress="0" pending="0" />
+    <Output>
+      <StdOut>[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v2.8.2+699d445a1a (64-bit .NET 8.0.26)&#xD;
+[xUnit.net 00:00:00.63]   Discovering: FloreriaBautista.Tests&#xD;
+[xUnit.net 00:00:01.07]   Discovered:  FloreriaBautista.Tests&#xD;
+[xUnit.net 00:00:01.09]   Starting:    FloreriaBautista.Tests&#xD;
+[xUnit.net 00:00:01.36]   Finished:    FloreriaBautista.Tests&#xD;
+</StdOut>
+    </Output>
+  </ResultSummary>
+</TestRun>

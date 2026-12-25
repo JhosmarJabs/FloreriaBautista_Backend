@@ -60,7 +60,7 @@ public class ExportService : IExportService
     }
 
     // ── Exportar Inventario ───────────────────────────────────────
-    // Columnas: id,nombre,stock_actual,stock_minimo,sucursal,suma_al_costo,unidad_medida
+    // Columnas: nombre,stock_actual,stock_minimo,tipo,suma_al_costo,precio_costo,es_flor_primaria,unidad_medida
     public async Task<(byte[] Contenido, string NombreArchivo)> ExportarInventarioAsync()
     {
         var sw = Stopwatch.StartNew();
@@ -71,7 +71,7 @@ public class ExportService : IExportService
 
         var sb = new StringBuilder();
         sb.AppendLine(
-            "nombre,stock_actual,stock_minimo,sucursal,suma_al_costo,precio_costo,es_flor_primaria,unidad_medida"
+            "nombre,stock_actual,stock_minimo,tipo,suma_al_costo,precio_costo,es_flor_primaria,unidad_medida"
         );
 
         foreach (var i in items)
@@ -80,7 +80,7 @@ public class ExportService : IExportService
                 Escapar(i.Nombre),
                 i.StockActual,
                 i.StockMinimo,
-                Escapar(i.Sucursal),
+                Escapar(i.Tipo),
                 i.SumaAlCosto ? "true" : "false",
                 i.PrecioCosto.ToString("F2"),
                 i.EsFlorPrimaria ? "true" : "false",

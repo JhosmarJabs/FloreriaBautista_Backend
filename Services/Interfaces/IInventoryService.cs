@@ -5,7 +5,7 @@ namespace FloreriaBautista.Services.Interfaces;
 
 public interface IInventoryService
 {
-    Task<PagedResultDto<InventoryItemDto>>     ListarAsync(string? sucursal, bool? bajoMinimo, string? busqueda, int page, int size);
+    Task<PagedResultDto<InventoryItemDto>>     ListarAsync(string? tipo, bool? bajoMinimo, string? busqueda, int page, int size);
     Task<IndexResultDto<InventoryIndexDto>>    ListarIndiceAsync();
     Task<IndexResultDto<InventoryIndexDto>>    ListarDeltaAsync(DateTime desde);
     Task<InventoryItemDto>                     ObtenerAsync(Guid id);
@@ -23,6 +23,6 @@ public interface IInventoryService
     Task<InventoryKpisDto>    ObtenerKpisAsync();
     Task<InventoryItemDto?>   ResolverCoincidenciaInsumoAsync(string termino);
 
-    // Consumo reciente (derivado de OrderItems x ProductRecipe) para priorizar insumos por venta real
+    // Consumo reciente por insumo: salidas registradas que no son merma
     Task<Dictionary<Guid,int>> ObtenerConsumoRecienteAsync(int dias = 30);
 }

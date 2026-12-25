@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Text;
 using Microsoft.EntityFrameworkCore;
 using FloreriaBautista.Data;
+using FloreriaBautista.Helpers;
 using FloreriaBautista.Models.DTOs.ImportExport;
 using FloreriaBautista.Models.Entities;
 using FloreriaBautista.Services.Interfaces;
@@ -100,6 +101,10 @@ public class ImportService : IImportService
                     ?? _context.Products.Local.FirstOrDefault(p => 
                         p.Nombre.Equals(nombre, StringComparison.OrdinalIgnoreCase));
 
+                if (productoExistente != null && Models.ProductosPrecioLibre.EsReservado(productoExistente.Id))
+                    throw new Models.Exceptions.AppException(
+                        $"«{productoExistente.Nombre}» es un producto fijo de la venta rápida y no se puede editar.");
+
                 if (productoExistente != null)
                 {
                     productoExistente.Descripcion = descripcion;
@@ -182,8 +187,8 @@ public class ImportService : IImportService
     }
 
     // ── Importar Inventario ───────────────────────────────────────
-    // CSV: nombre,stock_actual,stock_minimo,sucursal,suma_al_costo,unidad_medida
-    // Upsert por nombre+sucursal
+    // CSV: nombre,stock_actual,stock_minimo,tipo,suma_al_costo,precio_costo,es_flor_primaria,unidad_medida
+    // Upsert por nombre. Las columnas que no estén en esa lista se ignoran, sin error.
     public async Task<ImportResultDto> ImportarInventarioAsync(Stream csv, string nombreArchivo)
     {
         var sw = Stopwatch.StartNew();
@@ -213,7 +218,7 @@ public class ImportService : IImportService
             encabezados.TryGetValue(key, out var idx2) && idx2 < cols.Length
                 ? cols[idx2].Trim() : def;
 
-        var itemsExist = await _context.InventoryItems.ToListAsync();
+        var itemsExist = await _context.InventoryItems.OrderBy(i => i.Id).ToListAsync();
 
         foreach (var (linea, idx) in datos.Select((l, i) => (l, i + 2)))
         {
@@ -237,7 +242,16 @@ public class ImportService : IImportService
 
                 var stockActual = int.TryParse(Col(cols, "stock_actual", "0"), out var sa) ? sa : 0;
                 var stockMinimo = int.TryParse(Col(cols, "stock_minimo", "0"), out var sm) ? sm : 0;
-                var sucursal = Col(cols, "sucursal", "PRINCIPAL").ToUpper();
+
+                var tipoRaw = Col(cols, "tipo");
+                var tipo = TipoInsumo.Normalizar(tipoRaw);
+                if (tipo == null && tipoRaw != "")
+                {
+                    dto.Errores++;
+                    dto.DetalleErrores.Add($"Fila {idx}: 'tipo' debe ser FLOR o INSUMO");
+                    continue;
+                }
+
                 var sumaAlCostoRaw = Col(cols, "suma_al_costo", "true").ToLower();
                 var sumaAlCosto = sumaAlCostoRaw is "true" or "1" or "si" or "sí";
                 
@@ -250,13 +264,13 @@ public class ImportService : IImportService
                 
                 var unidadMedida = Col(cols, "unidad_medida");
 
-                // Corregir búsqueda para incluir items recién añadidos en este mismo lote (previniendo duplicados)
-                var itemExistente = itemsExist.FirstOrDefault(i =>
-                    i.Nombre.Equals(nombre, StringComparison.OrdinalIgnoreCase) &&
-                    i.Sucursal.Equals(sucursal, StringComparison.OrdinalIgnoreCase))
-                    ?? _context.InventoryItems.Local.FirstOrDefault(i => 
-                        i.Nombre.Equals(nombre, StringComparison.OrdinalIgnoreCase) && 
-                        i.Sucursal.Equals(sucursal, StringComparison.OrdinalIgnoreCase));
+                // El nombre identifica al insumo. Si se repite: el del mismo tipo; si no, el
+                // activo; si no, el primero. itemsExist incluye lo añadido en este mismo lote.
+                var itemExistente = itemsExist
+                    .Where(i => i.Nombre.Equals(nombre, StringComparison.OrdinalIgnoreCase))
+                    .OrderByDescending(i => i.Tipo == tipo)
+                    .ThenByDescending(i => i.Activo)
+                    .FirstOrDefault();
 
                 if (itemExistente != null)
                 {
@@ -265,6 +279,7 @@ public class ImportService : IImportService
                     itemExistente.SumaAlCosto = sumaAlCosto;
                     itemExistente.PrecioCosto = precioCosto;
                     itemExistente.EsFlorPrimaria = esFlorPrimaria;
+                    if (tipo != null) itemExistente.Tipo = tipo;
                     itemExistente.ActualizadoEn = DateTime.UtcNow;
                     if (!string.IsNullOrWhiteSpace(unidadMedida))
                         itemExistente.UnidadMedida = unidadMedida.ToUpper();
@@ -273,18 +288,20 @@ public class ImportService : IImportService
                 }
                 else
                 {
-                    _context.InventoryItems.Add(new InventoryItem
+                    var nuevo = new InventoryItem
                     {
                         Id           = Guid.NewGuid(),
                         Nombre       = nombre,
                         StockActual  = stockActual,
                         StockMinimo  = stockMinimo,
-                        Sucursal     = sucursal,
+                        Tipo         = tipo ?? TipoInsumo.Derivar(esFlorPrimaria),
                         SumaAlCosto  = sumaAlCosto,
                         PrecioCosto  = precioCosto,
                         EsFlorPrimaria = esFlorPrimaria,
                         UnidadMedida = string.IsNullOrWhiteSpace(unidadMedida) ? null : unidadMedida.ToUpper()
-                    });
+                    };
+                    _context.InventoryItems.Add(nuevo);
+                    itemsExist.Add(nuevo);
                     dto.Insertados++;
                 }
             }

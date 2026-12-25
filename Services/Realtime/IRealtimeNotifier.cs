@@ -13,7 +13,7 @@ public interface IRealtimeNotifier
     /// <summary>Notifica al cliente dueño de la solicitud que se tomó una decision.</summary>
     Task SolicitudDecididaAsync(Guid solicitudId, SolicitudVentaInstantaneaDto solicitud);
 
-    /// <summary>Notifica a todos los empleados que se creó un pedido nuevo.</summary>
+    /// <summary>Avisa de un pedido nuevo: notificación guardada solo para ADMIN; aviso en vivo de 60 s (solo si nace de una solicitud aceptada) a los grupos admin y responsable.</summary>
     Task PedidoNuevoAsync(PedidoNuevoNotificacion notificacion);
 
     /// <summary>Notifica informativa al admin de un pedido anticipado (>=1 semana).</summary>

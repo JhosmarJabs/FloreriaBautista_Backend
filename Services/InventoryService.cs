@@ -2,6 +2,7 @@ using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 using FloreriaBautista.Data;
+using FloreriaBautista.Helpers;
 using FloreriaBautista.Models.DTOs.Analytics;
 using FloreriaBautista.Models.DTOs.Common;
 using FloreriaBautista.Models.DTOs.Inventory;
@@ -48,7 +49,7 @@ public class InventoryService : IInventoryService
 
     // ── Listar ────────────────────────────────────────────────────
     public async Task<PagedResultDto<InventoryItemDto>> ListarAsync(
-        string? sucursal, bool? bajoMinimo, string? busqueda, int page, int size)
+        string? tipo, bool? bajoMinimo, string? busqueda, int page, int size)
     {
         // FIX: Validación de paginación para evitar divisiones por cero o valores inválidos (Reliability C)
         if (page <= 0) page = 1;
@@ -59,8 +60,12 @@ public class InventoryService : IInventoryService
             .Where(i => i.Activo)
             .AsQueryable();
 
-        if (!string.IsNullOrWhiteSpace(sucursal))
-            query = query.Where(i => i.Sucursal.ToLower() == sucursal.ToLower());
+        if (!string.IsNullOrWhiteSpace(tipo))
+        {
+            // Un tipo desconocido no coincide con nada: lista vacía.
+            var t = tipo.Trim().ToUpperInvariant();
+            query = query.Where(i => i.Tipo == t);
+        }
 
         if (!string.IsNullOrWhiteSpace(busqueda))
         {
@@ -86,7 +91,7 @@ public class InventoryService : IInventoryService
                 Nombre       = i.Nombre,
                 StockActual  = i.StockActual,
                 StockMinimo  = i.StockMinimo,
-                Sucursal     = i.Sucursal,
+                Tipo         = i.Tipo,
                 SumaAlCosto  = i.SumaAlCosto,
                 UnidadMedida = i.UnidadMedida,
                 PrecioCosto  = i.PrecioCosto,
@@ -125,7 +130,7 @@ public class InventoryService : IInventoryService
                 Nombre              = i.Nombre,
                 StockActual         = i.StockActual,
                 StockMinimo         = i.StockMinimo,
-                Sucursal            = i.Sucursal,
+                Tipo                = i.Tipo,
                 SumaAlCosto         = i.SumaAlCosto,
                 UnidadMedida        = i.UnidadMedida,
                 PrecioCosto         = i.PrecioCosto,
@@ -161,7 +166,7 @@ public class InventoryService : IInventoryService
                 Nombre              = i.Nombre,
                 StockActual         = i.StockActual,
                 StockMinimo         = i.StockMinimo,
-                Sucursal            = i.Sucursal,
+                Tipo                = i.Tipo,
                 SumaAlCosto         = i.SumaAlCosto,
                 UnidadMedida        = i.UnidadMedida,
                 PrecioCosto         = i.PrecioCosto,
@@ -195,6 +200,7 @@ public class InventoryService : IInventoryService
     // ── Crear ─────────────────────────────────────────────────────
     public async Task<InventoryItemDto> CrearAsync(CreateInventoryItemDto request)
     {
+        var tipo = LeerTipo(request.Tipo) ?? TipoInsumo.Derivar(request.EsFlorPrimaria);
         var rendimiento = request.RendimientoEsperado > 0 ? request.RendimientoEsperado : 1m;
 
         // Si se da el precio por unidad de compra (lo que se pagó por el rollo/caja),
@@ -210,7 +216,7 @@ public class InventoryService : IInventoryService
             Nombre       = request.Nombre.Trim(),
             StockActual  = request.StockActual,
             StockMinimo  = request.StockMinimo,
-            Sucursal     = request.Sucursal.Trim().ToUpper(),
+            Tipo         = tipo,
             SumaAlCosto  = request.SumaAlCosto,
             UnidadMedida = request.UnidadMedida?.Trim().ToUpper(),
             PrecioCosto  = precioCosto,
@@ -236,12 +242,13 @@ public class InventoryService : IInventoryService
     {
         var item = await _context.InventoryItems.FindAsync(id)
             ?? throw new NotFoundException("InventoryItem", id);
+        var tipo = LeerTipo(request.Tipo);
 
         if (!string.IsNullOrWhiteSpace(request.Nombre))      item.Nombre      = request.Nombre.Trim();
         if (request.StockActual.HasValue)                     item.StockActual = request.StockActual.Value;
         if (request.StockMinimo.HasValue)                     item.StockMinimo = request.StockMinimo.Value;
         if (request.EsFlorPrimaria.HasValue)                 item.EsFlorPrimaria = request.EsFlorPrimaria.Value;
-        if (!string.IsNullOrWhiteSpace(request.Sucursal))    item.Sucursal    = request.Sucursal.Trim().ToUpper();
+        if (tipo != null)                                     item.Tipo        = tipo;
         if (request.SumaAlCosto.HasValue)                     item.SumaAlCosto = request.SumaAlCosto.Value;
 
         if (request.UnidadMedida != null)
@@ -281,6 +288,12 @@ public class InventoryService : IInventoryService
         _logger.LogInformation("InventoryItem actualizado: {Id}", id);
         return MapToDto(item);
     }
+
+    /// <summary>Null si no se mandó el tipo; error 400 si no es FLOR ni INSUMO.</summary>
+    private static string? LeerTipo(string? tipo) =>
+        string.IsNullOrWhiteSpace(tipo)
+            ? null
+            : TipoInsumo.Normalizar(tipo) ?? throw new AppException(TipoInsumo.MensajeInvalido);
 
     public async Task EliminarAsync(Guid id)
     {
@@ -423,7 +436,7 @@ public class InventoryService : IInventoryService
         _logger.LogInformation("Movimiento {Tipo}/{Categoria} en item {Id}: {Antes}→{Despues} (merma auto: {Merma})",
             tipo, categoria, item.Id, stockAntes, item.StockActual, mermaGenerada ?? 0);
 
-        // STOCK_BAJO: la regla vive en StockBajoAviso (compartida con las salidas por venta).
+        // STOCK_BAJO: la regla vive en StockBajoAviso.
         await StockBajoAviso.NotificarSiCruzoMinimoAsync(item, stockAntes, _notificaciones, _whatsApp, _logger);
 
         return new InventoryMovementDto
@@ -659,7 +672,7 @@ public class InventoryService : IInventoryService
         var movimientos = await _context.InventoryMovements
             .Where(m => m.InventoryItemId == inventoryItemId && m.TipoMovimiento == "SALIDA")
             .OrderBy(m => m.FechaHora)
-            .Select(m => new { m.FechaHora, m.Cantidad })
+            .Select(m => new { m.FechaHora, m.Cantidad, m.MotivoCategoria })
             .ToListAsync();
 
         string? TemporadaDeSemana(DateOnly lunes)
@@ -727,16 +740,10 @@ public class InventoryService : IInventoryService
         // OBJETIVO (52 semanas antes de t+1), no respecto de t. En el ETL esto es LAG(51).
         var cantAnioAnterior = ConsumoDe(lunesObjetivo.AddDays(-364));
 
-        // Amplitud de demanda: pedidos DISTINTOS que consumieron el insumo durante la semana t.
-        var finT = lunesT.AddDays(7);
-        var numPedidos = await _context.OrderItems
-            .Where(oi => oi.Order.EstadoPedido == "ENTREGADO"
-                      && oi.Order.FechaCreacion >= lunesT.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc)
-                      && oi.Order.FechaCreacion <  finT.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc))
-            .Join(_context.ProductRecipes.Where(r => r.InventoryItemId == inventoryItemId),
-                  oi => oi.ProductId, r => r.ProductId, (oi, r) => oi.OrderId)
-            .Distinct()
-            .CountAsync();
+        // El modelo se entrenó con los pedidos distintos de la semana t. Las ventas ya no tocan
+        // insumos: se aproxima con los movimientos de consumo (sin merma) de esa semana.
+        var numPedidos = movimientos.Count(m => LunesDe(m.FechaHora) == lunesT
+            && m.MotivoCategoria != "MANIPULACION" && m.MotivoCategoria != "CADUCIDAD");
 
         var features = new SupplyFeaturesDto
         {
@@ -896,36 +903,28 @@ public class InventoryService : IInventoryService
         var totalRegistros = await query.CountAsync();
         var bajoMinimo = await query.CountAsync(i => i.StockActual <= i.StockMinimo);
         var sumaAlCosto = await query.CountAsync(i => i.SumaAlCosto);
-        var sucursales = await query
-            .Where(i => !string.IsNullOrEmpty(i.Sucursal))
-            .Select(i => i.Sucursal)
-            .Distinct()
-            .CountAsync();
 
         return new InventoryKpisDto
         {
             TotalRegistros = totalRegistros,
             BajoMinimo     = bajoMinimo,
-            SumaAlCosto    = sumaAlCosto,
-            Sucursales     = sucursales
+            SumaAlCosto    = sumaAlCosto
         };
     }
 
-    // ── Consumo reciente (derivado, no hay tabla de ventas por insumo) ─────
-    // Cruza OrderItems (pedidos no cancelados, entregados en el rango) con ProductRecipe
-    // para calcular cuántas unidades de cada insumo se han consumido. Los insumos que no
-    // aparecen en el resultado nunca se vendieron en ese periodo (consumo implícito = 0).
+    // ── Consumo reciente ──────────────────────────────────────────
+    // Suma de las SALIDA registradas que no son merma (misma definición que el reporte de
+    // merma). Un insumo que no aparece no tuvo consumo anotado en el periodo.
     public async Task<Dictionary<Guid, int>> ObtenerConsumoRecienteAsync(int dias = 30)
     {
-        var desde = _fechas.HoyLocal().AddDays(-dias);
+        var desde = _fechas.InicioDelDiaUtc(_fechas.HoyLocal().AddDays(-dias));
 
-        return await _context.OrderItems
-            .Include(oi => oi.Order)
-            .Where(oi => oi.Order.EstadoPedido != "CANCELADO" && oi.Order.FechaEntrega >= desde)
-            .Join(_context.ProductRecipes, oi => oi.ProductId, r => r.ProductId,
-                  (oi, r) => new { r.InventoryItemId, Unidades = oi.Cantidad * r.CantidadRequerida })
-            .GroupBy(x => x.InventoryItemId)
-            .Select(g => new { g.Key, Total = g.Sum(x => x.Unidades) })
+        return await _context.InventoryMovements
+            .Where(m => m.TipoMovimiento == "SALIDA"
+                     && m.MotivoCategoria != "MANIPULACION" && m.MotivoCategoria != "CADUCIDAD"
+                     && m.FechaHora >= desde)
+            .GroupBy(m => m.InventoryItemId)
+            .Select(g => new { g.Key, Total = g.Sum(m => m.Cantidad) })
             .ToDictionaryAsync(x => x.Key, x => x.Total);
     }
 
@@ -1106,7 +1105,7 @@ public class InventoryService : IInventoryService
         Nombre       = i.Nombre,
         StockActual  = i.StockActual,
         StockMinimo  = i.StockMinimo,
-        Sucursal     = i.Sucursal,
+        Tipo         = i.Tipo,
         SumaAlCosto  = i.SumaAlCosto,
         UnidadMedida = i.UnidadMedida,
         PrecioCosto  = i.PrecioCosto,

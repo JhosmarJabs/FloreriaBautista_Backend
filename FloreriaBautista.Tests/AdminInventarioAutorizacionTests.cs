@@ -1,6 +1,7 @@
 using System.Reflection;
 using FloreriaBautista.Controllers.Admin;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using Xunit;
 
 namespace FloreriaBautista.Tests;
@@ -30,6 +31,22 @@ public class AdminInventarioAutorizacionTests
 
         Assert.NotNull(atributo);
         Assert.Equal("ADMIN,EMPLEADO", atributo!.Roles);
+    }
+
+    // inventario-rem-t01: la baja lógica de un insumo es solo de ADMIN y vive en la
+    // ruta que el cliente ya llama (POST /api/admin/inventory/{id}/delete).
+    [Fact]
+    public void Eliminar_exige_solo_ADMIN_en_la_ruta_que_llama_el_cliente()
+    {
+        var accion = typeof(AdminInventoryController).GetMethod(nameof(AdminInventoryController.Eliminar));
+
+        Assert.NotNull(accion);
+        var atributo = accion!.GetCustomAttribute<AuthorizeAttribute>();
+        Assert.NotNull(atributo);
+        Assert.Equal("ADMIN", atributo!.Roles);
+        var post = accion.GetCustomAttribute<HttpPostAttribute>();
+        Assert.NotNull(post);
+        Assert.Equal("{id:guid}/delete", post!.Template);
     }
 
     // Decisión #8 (2026-10-27): la predicción de compras es solo para ADMIN.

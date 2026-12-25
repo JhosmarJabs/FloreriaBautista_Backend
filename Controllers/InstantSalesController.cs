@@ -29,7 +29,7 @@ public class InstantSalesController : ControllerBase
     /// <summary>
     /// POST /api/solicitudes-venta-instantanea
     /// Crea una solicitud de venta instantanea. Puede resultar en PENDIENTE
-    /// o RECHAZADA (automatica) segun el producto y la disponibilidad.
+    /// o RECHAZADA (automatica) segun el producto y su maximo por solicitud.
     /// </summary>
     [HttpPost]
     public async Task<IActionResult> Crear([FromBody] CreateInstantSaleRequestDto request)

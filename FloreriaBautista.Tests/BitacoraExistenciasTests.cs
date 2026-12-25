@@ -1,7 +1,5 @@
 using FloreriaBautista.Models.DTOs.Inventory;
-using FloreriaBautista.Models.DTOs.Orders;
 using FloreriaBautista.Models.Entities;
-using FloreriaBautista.Models.Enums;
 using FloreriaBautista.Models.Exceptions;
 using FloreriaBautista.Services;
 using FloreriaBautista.Services.Notifications;
@@ -21,16 +19,14 @@ namespace FloreriaBautista.Tests;
 /// </summary>
 public class BitacoraExistenciasTests
 {
-    private static readonly DateTime Ahora  = new(2026, 10, 20, 18, 0, 0, DateTimeKind.Utc);
-    private static readonly DateOnly Hoy    = new(2026, 10, 20);
-    private static readonly DateOnly Manana = new(2026, 10, 21);
+    private static readonly DateTime Ahora = new(2026, 10, 20, 18, 0, 0, DateTimeKind.Utc);
 
     private static InventoryItem NuevoInsumo(PedidosTestContext ctx, int stock, decimal factorMerma = 0m)
     {
         var insumo = new InventoryItem
         {
             Id = Guid.NewGuid(), Nombre = "Rosa roja", StockActual = stock, StockMinimo = 1,
-            Sucursal = "MATRIZ", UnidadMedida = "pza", Activo = true, FactorMermaUso = factorMerma
+            Tipo = "FLOR", UnidadMedida = "pza", Activo = true, FactorMermaUso = factorMerma
         };
         ctx.Db.InventoryItems.Add(insumo);
         ctx.Db.SaveChanges();
@@ -42,37 +38,12 @@ public class BitacoraExistenciasTests
             ctx.Fechas, new NotificationService(ctx.Db, NullLogger<NotificationService>.Instance),
             null!, new NullWhatsAppNotifier());
 
-    private static Product ProductoConReceta(PedidosTestContext ctx, InventoryItem insumo, int cantidad)
-    {
-        var producto = ctx.AgregarProducto();
-        ctx.Db.ProductRecipes.Add(new ProductRecipe
-        {
-            Id = Guid.NewGuid(), ProductId = producto.Id,
-            InventoryItemId = insumo.Id, CantidadRequerida = cantidad
-        });
-        ctx.Db.SaveChanges();
-        return producto;
-    }
-
     private static List<InventoryMovement> Movs(PedidosTestContext ctx, Guid insumoId) =>
         ctx.Db.InventoryMovements.AsNoTracking()
             .Where(m => m.InventoryItemId == insumoId).OrderBy(m => m.FechaHora).ThenBy(m => m.Id).ToList();
 
     private static int StockActual(PedidosTestContext ctx, Guid insumoId) =>
         ctx.Db.InventoryItems.AsNoTracking().Single(i => i.Id == insumoId).StockActual;
-
-    private static Order PedidoConLineas(PedidosTestContext ctx, string estado, params (Guid Producto, int Cantidad)[] lineas)
-    {
-        var pedido = ctx.AgregarPedido(Manana, estado);
-        foreach (var (producto, cantidad) in lineas)
-            ctx.Db.OrderItems.Add(new OrderItem
-            {
-                Id = Guid.NewGuid(), OrderId = pedido.Id, ProductId = producto,
-                Cantidad = cantidad, PrecioUnitario = 350m, Subtotal = 350m * cantidad
-            });
-        ctx.Db.SaveChanges();
-        return pedido;
-    }
 
     // ── Movimiento manual ─────────────────────────────────────────
 
@@ -174,98 +145,5 @@ public class BitacoraExistenciasTests
         var nuevo = lista.Single(m => m.Tipo == "ENTRADA");
         Assert.Equal(10, nuevo.StockAntes);
         Assert.Equal(14, nuevo.StockDespues);
-    }
-
-    // ── Pedidos ───────────────────────────────────────────────────
-
-    [Fact]
-    public async Task Venta_De_Mostrador_Con_Insumo_Repetido_Encadena_Los_Movimientos()
-    {
-        using var ctx = new PedidosTestContext(Ahora);
-        var ana    = ctx.AgregarEmpleado("Ana");
-        var insumo = NuevoInsumo(ctx, 100);
-        var ramo   = ProductoConReceta(ctx, insumo, 10);
-        var flor   = ProductoConReceta(ctx, insumo, 3);
-
-        var venta = await ctx.CrearOrderService().CrearPedidoFisicoAsync(
-            new CreatePhysicalOrderRequestDto
-            {
-                NombreCliente = "Cliente mostrador", FechaEntrega = Hoy, TipoPedido = "INSTANTANEO",
-                Items = [new OrderItemRequestDto { ProductId = ramo.Id, Cantidad = 1 },
-                         new OrderItemRequestDto { ProductId = flor.Id, Cantidad = 2 }],
-                MontoPagado = 1050m, MetodoPago = "EFECTIVO"
-            },
-            atendidoPorUsuarioId: ana);
-
-        // Misma FechaHora: se ordena por la cadena de existencias, no por el reloj.
-        var movs = Movs(ctx, insumo.Id).Where(m => m.Motivo!.Contains(venta.Id.ToString()))
-            .OrderByDescending(m => m.StockAntes).ToList();
-        Assert.Equal(2, movs.Count);
-        Assert.Equal(100, movs[0].StockAntes);
-        Assert.Equal(movs[0].StockDespues, movs[1].StockAntes);
-        Assert.Equal(movs[0].StockAntes - movs[0].Cantidad, movs[0].StockDespues);
-        Assert.Equal(movs[1].StockAntes - movs[1].Cantidad, movs[1].StockDespues);
-        Assert.Equal(StockActual(ctx, insumo.Id), movs[1].StockDespues);
-        Assert.Equal(100 - 16, StockActual(ctx, insumo.Id));
-    }
-
-    [Fact]
-    public async Task Preparacion_Y_Cancelacion_Guardan_Antes_Y_Despues()
-    {
-        using var ctx = new PedidosTestContext(Ahora);
-        var admin    = ctx.AgregarEmpleado("Admin");
-        var insumo   = NuevoInsumo(ctx, 50);
-        var producto = ProductoConReceta(ctx, insumo, 10);
-        var pedido   = PedidoConLineas(ctx, EstadosPedido.PendienteValidacion, (producto.Id, 1), (producto.Id, 2));
-
-        await ctx.CrearOrderService().CambiarEstadoAsync(pedido.Id,
-            new UpdateOrderStatusRequestDto { NuevoEstado = EstadosPedido.EnPreparacion }, ["ADMIN"], usuarioActor: admin);
-
-        var salidas = Movs(ctx, insumo.Id).Where(m => m.TipoMovimiento == "SALIDA")
-            .OrderByDescending(m => m.StockAntes).ToList();
-        Assert.Equal(2, salidas.Count);
-        Assert.Equal(50, salidas[0].StockAntes);
-        Assert.Equal(salidas[0].StockDespues, salidas[1].StockAntes);
-        Assert.Equal(StockActual(ctx, insumo.Id), salidas[1].StockDespues);
-        Assert.Equal(20, StockActual(ctx, insumo.Id));
-
-        await ctx.CrearOrderService().CambiarEstadoAsync(pedido.Id,
-            new UpdateOrderStatusRequestDto { NuevoEstado = EstadosPedido.Cancelado, MotivoCancelacion = "prueba" },
-            ["ADMIN"], usuarioActor: admin);
-
-        var entradas = Movs(ctx, insumo.Id).Where(m => m.TipoMovimiento == "ENTRADA")
-            .OrderBy(m => m.StockAntes).ToList();
-        Assert.Equal(2, entradas.Count);
-        Assert.Equal(20, entradas[0].StockAntes);
-        Assert.Equal(entradas[0].StockAntes + entradas[0].Cantidad, entradas[0].StockDespues);
-        Assert.Equal(entradas[0].StockDespues, entradas[1].StockAntes);
-        Assert.Equal(50, entradas[1].StockDespues);
-        Assert.Equal(50, StockActual(ctx, insumo.Id));
-    }
-
-    [Fact]
-    public async Task Confirmacion_De_Pago_De_Venta_Instantanea_Guarda_Antes_Y_Despues()
-    {
-        using var ctx = new PedidosTestContext(Ahora, ignorarTransacciones: true);
-        var admin    = ctx.AgregarEmpleado("Admin");
-        var insumo   = NuevoInsumo(ctx, 60);
-        var producto = ProductoConReceta(ctx, insumo, 10);
-        var pedido   = PedidoConLineas(ctx, EstadosPedido.EnPreparacion, (producto.Id, 1));
-        pedido.TipoPedido = "INSTANTANEO";
-        pedido.SaldoPendiente = 350m;
-        ctx.Db.SolicitudesVentaInstantanea.Add(new SolicitudVentaInstantanea
-        {
-            Id = Guid.NewGuid(), CustomerId = ctx.ClienteId, ProductId = producto.Id, Cantidad = 1,
-            Estado = "ACEPTADA", OrderId = pedido.Id
-        });
-        ctx.Db.SaveChanges();
-
-        await ctx.CrearOrderService().RegistrarPagoAsync(pedido.Id,
-            new RegisterPaymentRequestDto { Monto = 350m, Metodo = "EFECTIVO" }, usuarioActor: admin);
-
-        var m = Assert.Single(Movs(ctx, insumo.Id));
-        Assert.Equal(60, m.StockAntes);
-        Assert.Equal(50, m.StockDespues);
-        Assert.Equal(50, StockActual(ctx, insumo.Id));
     }
 }

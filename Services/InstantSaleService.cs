@@ -20,7 +20,6 @@ public class InstantSaleService : IInstantSaleService
     private readonly IFechaHelper                _fechas;
     private readonly IAuditService               _audit;
     private readonly IRealtimeNotifier           _realtime;
-    private readonly IAvailabilityService        _availability;
     private readonly ILogger<InstantSaleService> _logger;
 
     public InstantSaleService(
@@ -28,15 +27,13 @@ public class InstantSaleService : IInstantSaleService
         IFechaHelper fechas,
         IAuditService audit,
         IRealtimeNotifier realtime,
-        IAvailabilityService availability,
         ILogger<InstantSaleService> logger)
     {
-        _context      = context;
-        _fechas       = fechas;
-        _audit        = audit;
-        _realtime     = realtime;
-        _availability = availability;
-        _logger       = logger;
+        _context  = context;
+        _fechas   = fechas;
+        _audit    = audit;
+        _realtime = realtime;
+        _logger   = logger;
     }
 
     public async Task<InstantSaleResponseDto> CrearSolicitudAsync(
@@ -45,8 +42,6 @@ public class InstantSaleService : IInstantSaleService
     {
         // ── Validaciones basicas ──────────────────────────────────────
         var product = await _context.Products
-            .Include(p => p.ProductRecipes)
-                .ThenInclude(pr => pr.InventoryItem)
             .FirstOrDefaultAsync(p => p.Id == request.ProductId);
 
         if (product == null)
@@ -79,12 +74,9 @@ public class InstantSaleService : IInstantSaleService
             return MapToDto(rechazada, product.Nombre);
         }
 
-        // ── Validar disponibilidad contra TODA la receta ──────────────
-        var validacion = await _availability.ValidarVentaInstantaneaAsync(
-            product.Id, request.Cantidad);
-
-        // ── Rechazo automatico: cantidad excede disponibilidad ────────
-        if (!validacion.PuedeVenderse)
+        // ── Rechazo automatico: cantidad excede el maximo del producto ─
+        // Sin LimiteVentaInstantanea no hay maximo.
+        if (product.LimiteVentaInstantanea is int limite && request.Cantidad > limite)
         {
             var rechazada = new SolicitudVentaInstantanea
             {
@@ -93,22 +85,16 @@ public class InstantSaleService : IInstantSaleService
                 ProductId = request.ProductId,
                 Cantidad = request.Cantidad,
                 Estado = "RECHAZADA",
-                MotivoRechazo = "Lo sentimos, no contamos con disponibilidad suficiente para esta cantidad en este momento.",
+                MotivoRechazo = $"Este producto admite máximo {limite} por solicitud. Pide menos piezas o haz un pedido anticipado.",
                 CreadaEn = DateTime.UtcNow,
                 DecididaEn = DateTime.UtcNow,
             };
             _context.SolicitudesVentaInstantanea.Add(rechazada);
             await _context.SaveChangesAsync();
 
-            foreach (var ins in validacion.InsumosInsuficientes)
-            {
-                await _availability.RegistrarDemandaNoCubiertaAsync(
-                    ins.InventoryItemId, product.Id, ins.Necesario, ins.Disponible, "VENTA_INSTANTANEA");
-            }
-
             _logger.LogInformation(
-                "Solicitud {Id} rechazada: cantidad {Cantidad} excede disponibilidad {Disponible} para producto {ProductId}",
-                rechazada.Id, request.Cantidad, validacion.CantidadMaximaDisponible, request.ProductId);
+                "Solicitud {Id} rechazada: cantidad {Cantidad} excede el maximo {Limite} del producto {ProductId}",
+                rechazada.Id, request.Cantidad, limite, request.ProductId);
 
             return MapToDto(rechazada, product.Nombre);
         }
@@ -149,17 +135,6 @@ public class InstantSaleService : IInstantSaleService
             throw new NotFoundException("Solicitud de venta instantanea", solicitudId);
 
         return MapToDto(solicitud, solicitud.Product.Nombre);
-    }
-
-    public async Task<int> CalcularLimiteEfectivoAsync(Guid productId)
-    {
-        var disp = await _availability.ObtenerDisponibilidadProductoAsync(productId);
-        if (!disp.TieneReceta) return 0;
-
-        var product = await _context.Products.FindAsync(productId);
-        var limiteProducto = product?.LimiteVentaInstantanea ?? int.MaxValue;
-
-        return Math.Max(0, Math.Min(limiteProducto, disp.CantidadDisponible));
     }
 
     // ── Bloque 3: Aceptar ───────────────────────────────────────────

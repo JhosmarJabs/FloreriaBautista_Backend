@@ -94,7 +94,7 @@ public class VentaDedupeTests
     // ── Reenvío simultáneo (colisión con el índice único) ─────────
 
     [Fact]
-    public async Task La_Colision_Simultanea_Devuelve_La_Venta_Ya_Guardada_Y_Descuenta_Stock_Una_Vez()
+    public async Task La_Colision_Simultanea_Devuelve_La_Venta_Ya_Guardada()
     {
         var x         = Guid.NewGuid();
         var colision  = new ColisionAlGuardarPedido(Error23505(IndiceIdLocalOffline));
@@ -102,11 +102,10 @@ public class VentaDedupeTests
 
         var ana      = ctx.AgregarEmpleado("Ana");
         var producto = ctx.AgregarProducto(precio: 350m);
-        var insumo   = AgregarInsumoConReceta(ctx, producto.Id, stock: 10, porProducto: 2);
 
-        // La "otra petición" de Ana gana la carrera: guarda el pedido y descuenta el stock.
+        // La "otra petición" de Ana gana la carrera: guarda el pedido.
         var ganador = Guid.NewGuid();
-        colision.OtraPeticion = () => GuardarVentaGanadora(ctx, ganador, x, ana, insumo, descuento: 2);
+        colision.OtraPeticion = () => GuardarVentaGanadora(ctx, ganador, x, ana);
 
         var respuesta = await ctx.CrearOrderService().CrearPedidoFisicoAsync(Venta(producto.Id, x), ana);
 
@@ -115,8 +114,6 @@ public class VentaDedupeTests
 
         using var bd = ctx.NuevoContexto();
         Assert.Single(bd.Orders.Where(o => o.IdLocalOffline == x));
-        Assert.Equal(8, bd.InventoryItems.Single(i => i.Id == insumo).StockActual);
-        Assert.Empty(bd.InventoryMovements.Where(m => m.InventoryItemId == insumo));
         Assert.Single(bd.Payments.Where(p => p.OrderId == ganador));
         Assert.Empty(ctx.Db.ChangeTracker.Entries().Where(e => e.State != EntityState.Unchanged));
     }
@@ -186,24 +183,9 @@ public class VentaDedupeTests
         new("duplicate key value violates unique constraint", "ERROR", "ERROR",
             PostgresErrorCodes.UniqueViolation, constraintName: restriccion);
 
-    private static Guid AgregarInsumoConReceta(PedidosTestContext ctx, Guid productoId, int stock, int porProducto)
-    {
-        var insumo = new InventoryItem { Id = Guid.NewGuid(), Nombre = "Rosa roja", StockActual = stock };
-        ctx.Db.InventoryItems.Add(insumo);
-        ctx.Db.ProductRecipes.Add(new ProductRecipe
-        {
-            Id                = Guid.NewGuid(),
-            ProductId         = productoId,
-            InventoryItemId   = insumo.Id,
-            CantidadRequerida = porProducto
-        });
-        ctx.Db.SaveChanges();
-        return insumo.Id;
-    }
-
     /// <summary>Lo que guardó la petición que ganó la carrera, desde su propio contexto.</summary>
     private static async Task GuardarVentaGanadora(PedidosTestContext ctx, Guid pedidoId, Guid idLocalOffline,
-        Guid atendidoPor, Guid? insumo = null, int descuento = 0)
+        Guid atendidoPor)
     {
         using var otra = ctx.NuevoContexto();
         otra.Orders.Add(new Order
@@ -229,8 +211,6 @@ public class VentaDedupeTests
             Estado    = "REGISTRADO",
             FechaPago = Mediodia
         });
-        if (insumo.HasValue)
-            otra.InventoryItems.Single(i => i.Id == insumo.Value).StockActual -= descuento;
         await otra.SaveChangesAsync();
     }
 

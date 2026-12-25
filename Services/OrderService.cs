@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using FloreriaBautista.Data;
+using FloreriaBautista.Models;
 using FloreriaBautista.Models.DTOs.Common;
 using FloreriaBautista.Models.DTOs.Orders;
 using FloreriaBautista.Models.Entities;
@@ -21,7 +22,6 @@ public class OrderService : IOrderService
     private readonly IRealtimeNotifier       _realtime;
     private readonly INotificationService    _notificaciones;
     private readonly IPricingService         _pricing;
-    private readonly IAvailabilityService    _availability;
     private readonly ILogger<OrderService>   _logger;
     private readonly IWhatsAppNotifier       _whatsApp;
     private readonly IAuditService           _audit;
@@ -40,14 +40,9 @@ public class OrderService : IOrderService
         ["PENDIENTE_ANULACION"]  = ["CANCELADO", "EN_PREPARACION"]
     };
 
-    // Texto único del motivo de la SALIDA de preparación: la escribe el descuento y la lee
-    // CambiarEstadoAsync para saber si el pedido ya descontó. No cambiarlo: los movimientos
-    // ya guardados dejarían de encontrarse.
-    private static string MotivoPreparacion(Guid orderId) => $"Preparación — Pedido {orderId}";
-
     public OrderService(AppDbContext context, IFechaHelper fechas, IRealtimeNotifier realtime,
         INotificationService notificaciones, IPricingService pricing,
-        IAvailabilityService availability, ILogger<OrderService> logger,
+        ILogger<OrderService> logger,
         IWhatsAppNotifier whatsApp, IAuditService audit)
     {
         _context        = context;
@@ -55,7 +50,6 @@ public class OrderService : IOrderService
         _realtime       = realtime;
         _notificaciones = notificaciones;
         _pricing        = pricing;
-        _availability   = availability;
         _logger         = logger;
         _whatsApp       = whatsApp;
         _audit          = audit;
@@ -97,6 +91,13 @@ public class OrderService : IOrderService
 
         // Después de la idempotencia (un reenvío devuelve la venta aunque su fecha
         // ya haya pasado) y antes de crear el cliente físico.
+        var esInstantaneo = request.TipoPedido.Trim().ToUpper() == "INSTANTANEO";
+        ValidarPreciosLibres(request.Items, "FISICO");
+        // Una venta de mostrador puede llevar envío: si trae dirección, va completa.
+        if (esInstantaneo && request.Direccion is { } d
+            && new[] { d.Calle, d.Colonia, d.Municipio, d.Estado }.Any(string.IsNullOrWhiteSpace))
+            throw new AppException("Completa la dirección de entrega.");
+        var anticipada = esInstantaneo ? null : ReglasVentaAnticipada.Validar(request);
         ValidarFechaEntrega(request.TipoPedido, request.FechaEntrega);
 
         // ── Fecha de captura (venta offline) ──────────────────────────
@@ -105,60 +106,24 @@ public class OrderService : IOrderService
         var (capturadoEn, fechaContable) =
             await ResolverCapturaAsync(request.CapturadoEn, atendidoPorUsuarioId);
 
-        var esInstantaneo = request.TipoPedido.Trim().ToUpper() == "INSTANTANEO";
-
-        // ── Existencias de la venta de mostrador ──────────────────────
-        // Va después de la idempotencia (reenviar una venta ya registrada
-        // devuelve el mismo pedido) y antes de tocar el contexto. Se suma por
-        // insumo porque un insumo puede repetirse entre productos. Productos
-        // sin receta no se validan. Una venta sincronizada sin conexión se
-        // acepta igual (las flores ya se entregaron) y deja constancia.
-        Dictionary<Guid, List<ProductRecipe>>? recetasPorProducto = null;
-        var faltantes = new List<(InventoryItem Insumo, int Necesario)>();
-        if (esInstantaneo && atendidoPorUsuarioId.HasValue)
+        // Buscar o crear cliente físico. En la anticipada, por nombre y teléfono: con
+        // solo el nombre se perdía el teléfono capturado si ya había un homónimo.
+        Customer? customer;
+        if (anticipada == null)
         {
-            var productIds = request.Items.Select(i => i.ProductId).Distinct().ToList();
-            recetasPorProducto = (await _context.ProductRecipes
-                    .Include(r => r.InventoryItem)
-                    .Where(r => productIds.Contains(r.ProductId))
-                    .ToListAsync())
-                .GroupBy(r => r.ProductId)
-                .ToDictionary(g => g.Key, g => g.ToList());
-
-            faltantes = request.Items
-                .SelectMany(i => recetasPorProducto.TryGetValue(i.ProductId, out var rs)
-                    ? rs.Select(r => (r.InventoryItem, Cantidad: r.CantidadRequerida * i.Cantidad))
-                    : [])
-                .GroupBy(x => x.InventoryItem)
-                .Select(g => (Insumo: g.Key, Necesario: g.Sum(x => x.Cantidad)))
-                .Where(x => x.Necesario > x.Insumo.StockActual)
-                .ToList();
-
-            if (faltantes.Count > 0 && !request.VentaSincronizadaSinConexion)
-            {
-                // La venta rechazada también es demanda que no se pudo cubrir.
-                // Aún no hay cambios del pedido en el contexto: el guardado de
-                // cada registro no arrastra nada más.
-                Guid? productoDemanda = productIds.Count == 1 ? productIds[0] : null;
-                foreach (var f in faltantes)
-                    await _availability.RegistrarDemandaNoCubiertaAsync(
-                        f.Insumo.Id, productoDemanda, f.Necesario,
-                        f.Insumo.StockActual, "VENTA_INSTANTANEA");
-
-                throw new AppException(string.Join(" ", faltantes.Select(f =>
-                    $"No hay existencias suficientes de '{f.Insumo.Nombre}': " +
-                    $"hay {f.Insumo.StockActual} y se necesitan {f.Necesario}.")));
-            }
+            customer = await _context.Customers
+                .FirstOrDefaultAsync(c => c.TipoCliente == "FISICO" &&
+                    c.Nombre == request.NombreCliente.Trim());
         }
-
-        // La dirección solo es obligatoria si el pedido sí implica una entrega a domicilio.
-        if (!esInstantaneo && request.Direccion == null)
-            throw new AppException("La dirección de entrega es obligatoria para pedidos anticipados.");
-
-        // Buscar o crear cliente físico
-        var customer = await _context.Customers
-            .FirstOrDefaultAsync(c => c.TipoCliente == "FISICO" &&
-                c.Nombre == request.NombreCliente.Trim());
+        else
+        {
+            var homonimos = await _context.Customers
+                .Where(c => c.TipoCliente == "FISICO" && c.Nombre == anticipada.Nombre)
+                .OrderBy(c => c.CreadoEn)
+                .ToListAsync();
+            customer = homonimos.FirstOrDefault(c =>
+                ReglasVentaAnticipada.NormalizarTelefono(c.Telefono) == anticipada.Telefono);
+        }
 
         if (customer == null)
         {
@@ -167,7 +132,7 @@ public class OrderService : IOrderService
                 Id          = Guid.NewGuid(),
                 TipoCliente = "FISICO",
                 Nombre      = request.NombreCliente.Trim(),
-                Telefono    = request.Telefono ?? "",
+                Telefono    = anticipada?.Telefono ?? request.Telefono ?? "",
                 CreadoEn    = _fechas.AhoraUtc()
             };
             _context.Customers.Add(customer);
@@ -178,13 +143,12 @@ public class OrderService : IOrderService
         try
         {
             pedido = await CrearPedidoAsync(customer, "FISICO", request.TipoPedido, request.FechaEntrega,
-                request.HoraEntrega, request.Direccion, request.Items, request.Notas,
+                request.HoraEntrega, anticipada?.Direccion ?? request.Direccion, request.Items, request.Notas,
                 entregaInmediata: esInstantaneo,
                 atendidoPorUsuarioId: atendidoPorUsuarioId,
                 montoPagado: request.MontoPagado, metodoPago: request.MetodoPago,
-                costoEnvio: request.CostoEnvio,
+                costoEnvio: anticipada == null ? request.CostoEnvio : anticipada.CostoEnvio,
                 idLocalOffline: request.IdLocalOffline,
-                recetasPorProducto: recetasPorProducto,
                 capturadoEn: capturadoEn, fechaContable: fechaContable,
                 totalCapturado: request.TotalCapturado);
         }
@@ -193,7 +157,7 @@ public class OrderService : IOrderService
             // Reenvío simultáneo: otra petición guardó esta venta entre la consulta
             // de arriba y este SaveChanges. El guardado fallido es atómico (nada
             // quedó escrito ni se notificó), pero el contexto conserva el pedido
-            // en Added y el stock modificado: se descartan antes de releer.
+            // en Added: se descarta antes de releer.
             _context.ChangeTracker.Clear();
 
             var existente = await BuscarPorIdLocalOfflineAsync(request.IdLocalOffline.Value);
@@ -204,31 +168,6 @@ public class OrderService : IOrderService
                 "Venta duplicada concurrente {IdLocalOffline}: se devuelve el pedido {Id}",
                 request.IdLocalOffline, existente.Id);
             return MapToDto(existente);
-        }
-
-        // Venta offline aceptada sin existencias: constancia para que el admin ajuste el inventario.
-        foreach (var f in faltantes)
-        {
-            // StockActual ya refleja la SALIDA; el stock al vender era el de antes.
-            var stockAntes = f.Insumo.StockActual + f.Necesario;
-            _logger.LogWarning(
-                "Venta sin conexión sincronizada sin existencias: pedido {OrderId} | insumo '{Insumo}' " +
-                "| stock {Stock} | necesario {Necesario} | usuario {UsuarioId}",
-                pedido.Id, f.Insumo.Nombre, stockAntes, f.Necesario, atendidoPorUsuarioId);
-
-            await _audit.RegistrarAsync(
-                accion:    "VENTA_OFFLINE_SIN_EXISTENCIAS",
-                entidad:   "Order",
-                entidadId: pedido.Id.ToString(),
-                usuarioId: atendidoPorUsuarioId,
-                detalles:  new
-                {
-                    InventoryItemId = f.Insumo.Id,
-                    Insumo          = f.Insumo.Nombre,
-                    Stock           = stockAntes,
-                    Necesario       = f.Necesario,
-                    request.IdLocalOffline
-                });
         }
 
         return pedido;
@@ -295,8 +234,7 @@ public class OrderService : IOrderService
     /// cualquier otro con solo adivinar el Guid.
     /// </param>
     /// <param name="usuarioActor">
-    /// Quien hace el cambio (admin o empleado). Firma los movimientos de
-    /// inventario cuando no hay restricción de empleado.
+    /// Quien hace el cambio (admin o empleado). Queda en la auditoría.
     /// </param>
     public async Task<OrderResponseDto> CambiarEstadoAsync(
         Guid orderId, UpdateOrderStatusRequestDto request, List<string> rolesUsuario,
@@ -322,7 +260,7 @@ public class OrderService : IOrderService
                 $"No se puede cambiar de '{estadoAnterior}' a '{nuevoEstado}'.");
 
         // Ninguna cancelación sin motivo, venga de la web, del celular o de la API.
-        // Se valida antes de tocar el pedido o el inventario.
+        // Se valida antes de tocar el pedido.
         string? motivoCancelacion = null;
         if (nuevoEstado == "CANCELADO")
         {
@@ -345,107 +283,9 @@ public class OrderService : IOrderService
         if (order.AtendidoPorUsuarioId is null && restringirAEmpleado.HasValue)
             order.AtendidoPorUsuarioId = restringirAEmpleado;
 
-        // El admin no se queda con «atendido por», pero sí firma el movimiento.
-        var usuarioMovimiento = restringirAEmpleado ?? usuarioActor ?? order.AtendidoPorUsuarioId;
-        const string sinUsuarioMovimiento =
-            "No se pudo determinar el usuario que registra el movimiento de inventario.";
-
-        // Un pedido de venta instantánea (con solicitud vinculada) descuenta su
-        // receta una sola vez, al liquidarse (RegistrarPagoAsync); nunca al preparar.
-        var esVentaInstantanea = await _context.SolicitudesVentaInstantanea
-            .AnyAsync(s => s.OrderId == order.Id);
-        // Pedido normal: lo prueba el hecho (la SALIDA de preparación ya escrita), no el estado
-        // anterior, que no distingue lo que pasó antes de PENDIENTE_ANULACION.
-        var motivoPreparacion = MotivoPreparacion(order.Id);
-        var yaDescontoInventario = esVentaInstantanea
-            ? order.SaldoPendiente == 0
-            : await _context.InventoryMovements.AnyAsync(m =>
-                m.TipoMovimiento == "SALIDA" && m.Motivo == motivoPreparacion);
-
-        // Una sola marca para el pedido y los insumos que toca: el delta de
-        // inventario solo trae lo que tiene ActualizadoEn posterior a 'desde'.
-        var ahora = _fechas.AhoraUtc();
-
-        // Stock de cada insumo antes de la primera salida por venta de esta operación
-        // (para avisar STOCK_BAJO si la salida lo hace cruzar el mínimo).
-        var stockAntesVenta = new Dictionary<Guid, (InventoryItem Item, int StockAntes)>();
-
-        // ── Descuento de inventario al entrar en preparación (pedidos no instantáneos) ──
-        if (nuevoEstado == "EN_PREPARACION" && !esVentaInstantanea && !yaDescontoInventario)
-        {
-            var usuarioMov = usuarioMovimiento ?? throw new AppException(sinUsuarioMovimiento);
-            foreach (var oi in order.OrderItems)
-            {
-                var recetas = await _context.ProductRecipes
-                    .Include(r => r.InventoryItem)
-                    .Where(r => r.ProductId == oi.ProductId)
-                    .ToListAsync();
-
-                foreach (var receta in recetas)
-                {
-                    var cantidadSalida = receta.CantidadRequerida * oi.Cantidad;
-                    stockAntesVenta.TryAdd(receta.InventoryItemId, (receta.InventoryItem, receta.InventoryItem.StockActual));
-                    var existenciasAntes = receta.InventoryItem.StockActual;
-                    receta.InventoryItem.StockActual -= cantidadSalida;
-                    receta.InventoryItem.ActualizadoEn = ahora;
-
-                    _context.InventoryMovements.Add(new InventoryMovement
-                    {
-                        Id              = Guid.NewGuid(),
-                        InventoryItemId = receta.InventoryItemId,
-                        TipoMovimiento  = "SALIDA",
-                        Cantidad        = cantidadSalida,
-                        Motivo          = motivoPreparacion,
-                        MotivoCategoria = "VENTA",
-                        UsuarioId       = usuarioMov,
-                        FechaHora       = _fechas.AhoraUtc(),
-                        StockAntes      = existenciasAntes,
-                        StockDespues    = receta.InventoryItem.StockActual
-                    });
-                }
-            }
-        }
-
-        // ── Devolución de inventario al cancelar un pedido que ya descontó ──
-        if (nuevoEstado == "CANCELADO" && yaDescontoInventario)
-        {
-            var usuarioMov = usuarioMovimiento ?? throw new AppException(sinUsuarioMovimiento);
-            foreach (var oi in order.OrderItems)
-            {
-                var recetas = await _context.ProductRecipes
-                    .Include(r => r.InventoryItem)
-                    .Where(r => r.ProductId == oi.ProductId)
-                    .ToListAsync();
-
-                foreach (var receta in recetas)
-                {
-                    var cantidadDevuelta = receta.CantidadRequerida * oi.Cantidad;
-                    var existenciasAntes = receta.InventoryItem.StockActual;
-                    receta.InventoryItem.StockActual += cantidadDevuelta;
-                    receta.InventoryItem.ActualizadoEn = ahora;
-
-                    _context.InventoryMovements.Add(new InventoryMovement
-                    {
-                        Id              = Guid.NewGuid(),
-                        InventoryItemId = receta.InventoryItemId,
-                        TipoMovimiento  = "ENTRADA",
-                        Cantidad        = cantidadDevuelta,
-                        Motivo          = $"Devolución por cancelación — Pedido {orderId}",
-                        MotivoCategoria = "DEVOLUCION",
-                        UsuarioId       = usuarioMov,
-                        FechaHora       = _fechas.AhoraUtc(),
-                        StockAntes      = existenciasAntes,
-                        StockDespues    = receta.InventoryItem.StockActual
-                    });
-                }
-            }
-        }
-
-        order.ActualizadoEn = ahora;
+        order.ActualizadoEn = _fechas.AhoraUtc();
         await _context.SaveChangesAsync();
         _logger.LogInformation("Pedido {Id}: {Anterior} → {Nuevo}", orderId, estadoAnterior, nuevoEstado);
-
-        await AvisarStockBajoAsync(stockAntesVenta);
 
         // Los nombres en minúscula los lee PeopleReportsService (tiempo de preparación).
         await _audit.RegistrarAsync(
@@ -552,84 +392,11 @@ public class OrderService : IOrderService
             return existente;
         }
 
-        // Misma marca para el pedido y, si se liquida una venta instantánea, sus insumos.
-        var ahora = _fechas.AhoraUtc();
         order.SaldoPendiente = nuevoSaldo;
-        order.ActualizadoEn = ahora;
+        order.ActualizadoEn = _fechas.AhoraUtc();
         await _context.SaveChangesAsync();
 
-        var stockAntesVenta = new Dictionary<Guid, (InventoryItem Item, int StockAntes)>();
-
-        // ── Confirmar reserva de venta instantánea al liquidar ──────
-        if (nuevoSaldo == 0)
-        {
-            var solicitudVinculada = await _context.SolicitudesVentaInstantanea
-                .FirstOrDefaultAsync(s => s.OrderId == orderId && s.Estado == "ACEPTADA");
-
-            if (solicitudVinculada != null)
-            {
-                var orderItemsConReceta = await _context.OrderItems
-                    .Where(oi => oi.OrderId == orderId)
-                    .ToListAsync();
-
-                foreach (var oi in orderItemsConReceta)
-                {
-                    var recetas = await _context.ProductRecipes
-                        .Include(r => r.InventoryItem)
-                        .Where(r => r.ProductId == oi.ProductId)
-                        .ToListAsync();
-
-                    if (recetas.Count == 0)
-                    {
-                        _logger.LogWarning(
-                            "Producto {ProductId} sin receta — " +
-                            "se omite descuento de inventario en confirmación de pago de venta instantánea.",
-                            oi.ProductId);
-                        continue;
-                    }
-
-                    var usuarioMovimiento = solicitudVinculada.DecididaPorUsuarioId
-                        ?? order.AtendidoPorUsuarioId
-                        ?? Guid.Empty;
-
-                    foreach (var receta in recetas)
-                    {
-                        var cantidadSalida = receta.CantidadRequerida * oi.Cantidad;
-                        stockAntesVenta.TryAdd(receta.InventoryItemId, (receta.InventoryItem, receta.InventoryItem.StockActual));
-                        var existenciasAntes = receta.InventoryItem.StockActual;
-                        receta.InventoryItem.StockActual -= cantidadSalida;
-                        receta.InventoryItem.ActualizadoEn = ahora;
-
-                        _context.InventoryMovements.Add(new InventoryMovement
-                        {
-                            Id              = Guid.NewGuid(),
-                            InventoryItemId = receta.InventoryItemId,
-                            TipoMovimiento  = "SALIDA",
-                            Cantidad        = cantidadSalida,
-                            Motivo          = $"Confirmación de pago — Venta instantánea pedido {orderId}",
-                            MotivoCategoria = "VENTA",
-                            UsuarioId       = usuarioMovimiento,
-                            FechaHora       = _fechas.AhoraUtc(),
-                            StockAntes      = existenciasAntes,
-                            StockDespues    = receta.InventoryItem.StockActual
-                        });
-
-                        _logger.LogInformation(
-                            "Inventario: SALIDA {Cantidad} de '{Insumo}' (producto {ProductId}) — " +
-                            "confirmación pago venta instantánea pedido {OrderId}",
-                            cantidadSalida, receta.InventoryItem.Nombre, oi.ProductId, orderId);
-                    }
-                }
-
-                await _context.SaveChangesAsync();
-            }
-        }
-
         await tx.CommitAsync();
-
-        // Fuera de la transacción: la notificación guarda por su cuenta y no debe
-        // entrar ni revertirse con el pago.
-        await AvisarStockBajoAsync(stockAntesVenta);
 
         // Fuera de la transacción: AuditService guarda por su cuenta. Sin usuario
         // es un pago que acreditó el sistema (webhook de Mercado Pago).
@@ -850,11 +617,12 @@ public class OrderService : IOrderService
         decimal? montoPagado = null, string? metodoPago = null, decimal? costoEnvio = null,
         string? codigoCupon = null, Guid? idLocalOffline = null,
         Guid? solicitudVentaInstantaneaId = null,
-        Dictionary<Guid, List<ProductRecipe>>? recetasPorProducto = null,
         DateTime? capturadoEn = null, DateTime? fechaContable = null,
         decimal? totalCapturado = null)
     {
         ValidarFechaEntrega(tipo, fechaEntrega);
+        // En WEB va antes de calcular promociones: un reservado no llega a tener precio.
+        ValidarPreciosLibres(items, canal);
 
         var usarPricing = canal == "WEB";
         Models.DTOs.Promotions.PricingBreakdownDto? breakdown = null;
@@ -890,12 +658,13 @@ public class OrderService : IOrderService
             if (product.Estado != "ACTIVO")
                 throw new AppException($"El producto '{product.Nombre}' no está disponible.");
 
-            var precioUnitario = product.PrecioBase;
+            // PrecioLibre solo llega hasta aquí en un producto reservado y en mostrador.
+            var precioUnitario = item.PrecioLibre ?? product.PrecioBase;
             if (preciosOferta != null && preciosOferta.TryGetValue(item.ProductId, out var precioOft))
                 precioUnitario = precioOft;
 
             if (!usarPricing)
-                total += product.PrecioBase * item.Cantidad;
+                total += precioUnitario * item.Cantidad;
 
             orderItems.Add(new OrderItem
             {
@@ -967,32 +736,6 @@ public class OrderService : IOrderService
                 throw new ConflictException("El pedido debe ser del producto y la cantidad aprobados en tu solicitud.");
         }
 
-        // ── Validación de venta anticipada ────────────────────────────
-        if (tipo.Equals("ANTICIPADO", StringComparison.OrdinalIgnoreCase) && !entregaInmediata)
-        {
-            var validacion = await _availability.ValidarVentaAnticipadaAsync(
-                items.Select(i => (i.ProductId, i.Cantidad)).ToList(), fechaEntrega);
-
-            if (!validacion.PuedeAceptarse)
-            {
-                var productosPedido = items.Select(i => i.ProductId).Distinct().ToList();
-                Guid? productoDemanda = productosPedido.Count == 1 ? productosPedido[0] : null;
-                var sinTiempo = validacion.InsumosPorAbastecer.Where(i => i.Estado == "SIN_TIEMPO").ToList();
-
-                foreach (var ins in sinTiempo)
-                {
-                    await _availability.RegistrarDemandaNoCubiertaAsync(
-                        ins.InventoryItemId, productoDemanda,
-                        ins.CantidadFaltante, 0, "VENTA_ANTICIPADA");
-                }
-
-                var nombres = string.Join(", ", sinTiempo.Select(i => i.Nombre));
-                throw new AppException(
-                    $"No hay disponibilidad suficiente para la fecha solicitada (insumos: {nombres}). " +
-                    validacion.Mensaje);
-            }
-        }
-
         var order = new Order
         {
             Id                          = Guid.NewGuid(),
@@ -1023,66 +766,6 @@ public class OrderService : IOrderService
 
         foreach (var oi in orderItems) { oi.OrderId = order.Id; order.OrderItems.Add(oi); }
 
-        // Misma marca para el pedido y los insumos que descuenta la venta de mostrador.
-        var ahora = _fechas.AhoraUtc();
-        var stockAntesVenta = new Dictionary<Guid, (InventoryItem Item, int StockAntes)>();
-
-        // ── SALIDA inmediata: venta de mostrador ──────────────────
-        // Cuando la venta es instantánea de mostrador (entregaInmediata),
-        // se descontán TODOS los insumos de la receta de cada producto
-        // en el momento de la venta. Si un producto no tiene receta, no se
-        // bloquea la venta: se registra el pedido y se loguea una advertencia.
-        if (entregaInmediata && atendidoPorUsuarioId.HasValue)
-        {
-            foreach (var oi in orderItems)
-            {
-                // Las recetas ya vienen cargadas de la validación de existencias.
-                var recetas = recetasPorProducto != null
-                    ? recetasPorProducto.GetValueOrDefault(oi.ProductId) ?? []
-                    : await _context.ProductRecipes
-                        .Include(r => r.InventoryItem)
-                        .Where(r => r.ProductId == oi.ProductId)
-                        .ToListAsync();
-
-                if (recetas.Count == 0)
-                {
-                    _logger.LogWarning(
-                        "Producto {ProductId} sin receta — " +
-                        "se omite descuento de inventario en venta de mostrador.",
-                        oi.ProductId);
-                    continue;
-                }
-
-                foreach (var receta in recetas)
-                {
-                    var cantidadSalida = receta.CantidadRequerida * oi.Cantidad;
-                    stockAntesVenta.TryAdd(receta.InventoryItemId, (receta.InventoryItem, receta.InventoryItem.StockActual));
-                    var existenciasAntes = receta.InventoryItem.StockActual;
-                    receta.InventoryItem.StockActual -= cantidadSalida;
-                    receta.InventoryItem.ActualizadoEn = ahora;
-
-                    _context.InventoryMovements.Add(new InventoryMovement
-                    {
-                        Id              = Guid.NewGuid(),
-                        InventoryItemId = receta.InventoryItemId,
-                        TipoMovimiento  = "SALIDA",
-                        Cantidad        = cantidadSalida,
-                        Motivo          = $"Venta de mostrador — Pedido {order.Id}",
-                        MotivoCategoria = "VENTA",
-                        UsuarioId       = atendidoPorUsuarioId.Value,
-                        FechaHora       = _fechas.AhoraUtc(),
-                        StockAntes      = existenciasAntes,
-                        StockDespues    = receta.InventoryItem.StockActual
-                    });
-
-                    _logger.LogInformation(
-                        "Inventario: SALIDA {Cantidad} de '{Insumo}' (producto {ProductId}) — " +
-                        "venta de mostrador pedido {OrderId}",
-                        cantidadSalida, receta.InventoryItem.Nombre, oi.ProductId, order.Id);
-                }
-            }
-        }
-
         if (pagado > 0 && !string.IsNullOrWhiteSpace(metodoUsado))
         {
             order.Payments.Add(new Payment
@@ -1099,7 +782,7 @@ public class OrderService : IOrderService
             });
         }
 
-        order.ActualizadoEn = ahora;
+        order.ActualizadoEn = _fechas.AhoraUtc();
         _context.Orders.Add(order);
 
         // El cupón solo se consume si fue el descuento realmente aplicado (no si ganó el
@@ -1164,9 +847,6 @@ public class OrderService : IOrderService
 
         _logger.LogInformation("Pedido creado: {Id} | Total: {Total} | Pagado: {Pagado}", order.Id, total, pagado);
 
-        // Ya guardado el pedido (y su descuento de inventario): avisar STOCK_BAJO si cruzó el mínimo.
-        await AvisarStockBajoAsync(stockAntesVenta);
-
         // SignalR: notificar a empleados sobre el pedido nuevo
         var direccionTexto = string.IsNullOrWhiteSpace(order.DireccionEntregaCalle)
             ? null
@@ -1203,16 +883,6 @@ public class OrderService : IOrderService
 
     // ── Avisos por WhatsApp (encolado; el envío lo hace el despachador) ──
     // Van después del SaveChanges y nunca cambian la respuesta de la operación.
-    /// <summary>
-    /// Avisa STOCK_BAJO de cada insumo que una salida por venta hizo cruzar su mínimo.
-    /// Se llama siempre después del guardado definitivo; la regla vive en StockBajoAviso.
-    /// </summary>
-    private async Task AvisarStockBajoAsync(Dictionary<Guid, (InventoryItem Item, int StockAntes)> stockAntesVenta)
-    {
-        foreach (var (item, stockAntes) in stockAntesVenta.Values)
-            await StockBajoAviso.NotificarSiCruzoMinimoAsync(item, stockAntes, _notificaciones, _whatsApp, _logger);
-    }
-
     private async Task AvisarPedidoNuevoWhatsAppAsync(PedidoNuevoNotificacion n, bool anticipado)
     {
         try
@@ -1368,6 +1038,30 @@ public class OrderService : IOrderService
         if (string.Equals(tipo?.Trim(), "ANTICIPADO", StringComparison.OrdinalIgnoreCase)
             && fechaEntrega < _fechas.HoyLocal())
             throw new AppException("La fecha de entrega no puede ser anterior a hoy.");
+    }
+
+    // Quien cobra decide el precio solo en los productos reservados y solo en
+    // mostrador; el precio de un producto de catálogo nunca viene del cliente.
+    private static void ValidarPreciosLibres(List<OrderItemRequestDto> items, string canal)
+    {
+        foreach (var item in items)
+        {
+            if (!ProductosPrecioLibre.Nombres.TryGetValue(item.ProductId, out var nombre))
+            {
+                if (item.PrecioLibre.HasValue)
+                    throw new AppException("No se puede cambiar el precio de un producto del catálogo.");
+                continue;
+            }
+
+            if (canal != "FISICO")
+                throw new AppException($"«{nombre}» solo se vende en mostrador.");
+            if (item.PrecioLibre is not decimal precio)
+                throw new AppException($"Escribe el precio de «{nombre}».");
+            if (precio is < ProductosPrecioLibre.PrecioMinimo or > ProductosPrecioLibre.PrecioMaximo)
+                throw new AppException($"El precio de «{nombre}» debe estar entre $1 y $20,000.");
+            if (decimal.Round(precio, 2) != precio)
+                throw new AppException($"El precio de «{nombre}» admite máximo 2 decimales.");
+        }
     }
 
     private static async Task<PagedResultDto<OrderSummaryDto>> PaginarAsync(

@@ -216,11 +216,13 @@ public class ReglasPedidoAnticipadoTests
                                                             string tipo = "ANTICIPADO") => new()
     {
         NombreCliente  = "Cliente con fecha",
+        Telefono       = "7711234567",
         FechaEntrega   = fecha,
+        HoraEntrega    = new TimeOnly(12, 0),
         TipoPedido     = tipo,
         Items          = [new OrderItemRequestDto { ProductId = productoId, Cantidad = 1 }],
         IdLocalOffline = idLocal,
-        Direccion      = new DireccionDto { Calle = "Av. Juárez 120", Colonia = "Centro", Municipio = "Huejutla", Estado = "Hidalgo" }
+        Direccion      = new DireccionDto { Calle = "Av. Juárez 120", Colonia = "Centro", Municipio = "Huejutla", Estado = "Hidalgo", Referencias = "Portón verde" }
     };
 
     [Fact]

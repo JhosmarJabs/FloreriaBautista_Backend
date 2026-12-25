@@ -178,6 +178,37 @@ public class ContenidoLegalServiceTests
         Assert.Single(res.Secciones);
     }
 
+    [Theory]
+    [InlineData("terminos-y-condiciones", "Precios y disponibilidad", 4,
+        "- Los productos están sujetos a disponibilidad para la fecha de entrega. Si no podemos surtir tu pedido para la fecha que elegiste, te contactaremos para ofrecerte otra fecha o el reembolso de lo pagado.")]
+    [InlineData("envios-y-entregas", "Pedido programado", 3,
+        "- Si no podemos preparar tu pedido para la fecha elegida, te contactaremos para ofrecerte otra fecha o el reembolso de lo pagado.")]
+    public async Task Sin_Disponibilidad_El_Texto_Ofrece_Contactar_Al_Cliente(
+        string slug, string seccion, int vinetas, string ultima)
+    {
+        using var db = NuevaBd();
+        var res = await Crear(db).ObtenerPublicoAsync();
+
+        var lineas = res.Documentos.Single(d => d.Slug == slug)
+            .Secciones.Single(s => s.Titulo == seccion).Cuerpo.Split('\n');
+
+        Assert.Equal(vinetas, lineas.Length);
+        Assert.Equal(ultima, lineas[^1]);
+    }
+
+    [Theory]
+    [InlineData("te sugerirá")]
+    [InlineData("te sugeriremos")]
+    [InlineData("el sistema te lo indicará")]
+    public async Task Ningun_Documento_Promete_Avisar_Disponibilidad_Ni_Sugerir_Fecha(string promesa)
+    {
+        using var db = NuevaBd();
+        var res = await Crear(db).ObtenerPublicoAsync();
+
+        Assert.All(res.Documentos.SelectMany(d => d.Secciones),
+            s => Assert.DoesNotContain(promesa, s.Cuerpo, StringComparison.OrdinalIgnoreCase));
+    }
+
     // ── Datos legales en el CMS ───────────────────────────────────
 
     private static SiteSettingsDto Ajustes(string? rfc = null, string? correo = null, string? razon = null) => new()

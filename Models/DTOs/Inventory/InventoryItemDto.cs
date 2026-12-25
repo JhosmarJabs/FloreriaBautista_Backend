@@ -8,7 +8,7 @@ public class InventoryItemDto
     public string  Nombre       { get; set; } = string.Empty;
     public int     StockActual  { get; set; }
     public int     StockMinimo  { get; set; }
-    public string  Sucursal     { get; set; } = string.Empty;
+    public string  Tipo         { get; set; } = string.Empty;
     public bool    SumaAlCosto  { get; set; }
     public string? UnidadMedida { get; set; }
     public decimal PrecioCosto  { get; set; }
@@ -34,7 +34,8 @@ public class CreateInventoryItemDto
     [Required] public string  Nombre       { get; set; } = string.Empty;
     public int                StockActual  { get; set; } = 0;
     public int                StockMinimo  { get; set; } = 0;
-    [Required] public string  Sucursal     { get; set; } = string.Empty;
+    /// FLOR o INSUMO. Si no se manda, se deriva de EsFlorPrimaria.
+    public string?            Tipo         { get; set; }
     public bool               SumaAlCosto  { get; set; } = true;
     public string?            UnidadMedida { get; set; }
     public decimal            PrecioCosto  { get; set; }
@@ -57,7 +58,8 @@ public class UpdateInventoryItemDto
     public string?  Nombre       { get; set; }
     public int?     StockActual  { get; set; }
     public int?     StockMinimo  { get; set; }
-    public string?  Sucursal     { get; set; }
+    /// FLOR o INSUMO. Si no se manda, no cambia.
+    public string?  Tipo         { get; set; }
     public bool?    SumaAlCosto  { get; set; }
     public string?  UnidadMedida { get; set; }
     public decimal? PrecioCosto  { get; set; }

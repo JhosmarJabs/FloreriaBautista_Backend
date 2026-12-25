@@ -1,4 +1,5 @@
 using FloreriaBautista.Data;
+using FloreriaBautista.Models;
 using FloreriaBautista.Models.DTOs.Common;
 using FloreriaBautista.Models.DTOs.QuickSale;
 using FloreriaBautista.Models.Entities;
@@ -150,6 +151,9 @@ public class QuickSaleTemplatesController : ControllerBase
         if (string.IsNullOrWhiteSpace(r.Nombre)) return "El nombre de la plantilla es obligatorio.";
         if (r.Items != null && r.Items.Any(i => i.ProductId == Guid.Empty))
             return "Uno de los botones no tiene un producto válido asociado.";
+        // Una plantilla cobra a precio de catálogo, y el de estos es 0.
+        if (r.Items != null && r.Items.Any(i => ProductosPrecioLibre.EsReservado(i.ProductId)))
+            return "Ramo, Canasta y Otro ya tienen su propio botón de precio libre y no se agregan a plantillas.";
         return null;
     }
 

@@ -112,7 +112,7 @@ public class ReportsService
     // ── Inventario ────────────────────────────────────────────────
     public async Task<InventoryReportDto> ReporteInventarioAsync()
     {
-        var items = await _context.InventoryItems.ToListAsync();
+        var items = await _context.InventoryItems.Where(i => i.Activo).ToListAsync();
 
         var bajoStock = items.Where(i => i.StockActual <= i.StockMinimo && i.StockActual > 0).ToList();
         var sinStock  = items.Where(i => i.StockActual == 0).ToList();

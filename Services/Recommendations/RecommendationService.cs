@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using FloreriaBautista.Data;
+using FloreriaBautista.Models;
 using FloreriaBautista.Models.DTOs.Recommendations;
 using FloreriaBautista.Services.Interfaces;
 
@@ -76,6 +77,10 @@ public class RecommendationService : IRecommendationService
         var contexto = productosEnContexto.Distinct().ToList();
         var recomendados = new List<ProductRecommendationDto>();
 
+        // Los productos de precio libre son del mostrador: nunca se recomiendan,
+        // aunque sean lo más vendido o el modelo se entrene con ellos.
+        var reservados = ProductosPrecioLibre.Ids;
+
         // ── 1. Consulta al artefacto ──────────────────────────────────────────────────────
         if (contexto.Count > 0 && _artefacto.Disponible)
         {
@@ -88,7 +93,7 @@ public class RecommendationService : IRecommendationService
             {
                 var ids = puntajes.Select(p => p.ProductId).ToList();
                 var activos = await _context.Products
-                    .Where(p => ids.Contains(p.Id) && p.Activo)
+                    .Where(p => ids.Contains(p.Id) && p.Activo && !reservados.Contains(p.Id))
                     .ToDictionaryAsync(p => p.Id);
 
                 foreach (var (productId, score) in puntajes)
@@ -119,7 +124,7 @@ public class RecommendationService : IRecommendationService
         // ── 2. Respaldo: más vendidos según el artefacto ──────────────────────────────────
         if (recomendados.Count < topN)
         {
-            var excluidos = contexto.Concat(recomendados.Select(r => r.ProductId)).ToHashSet();
+            var excluidos = contexto.Concat(recomendados.Select(r => r.ProductId)).Concat(reservados).ToHashSet();
             var candidatos = _artefacto.MasVendidos().Where(id => !excluidos.Contains(id)).ToList();
 
             if (candidatos.Count > 0)
@@ -141,7 +146,7 @@ public class RecommendationService : IRecommendationService
         // Solo se llega aquí si el artefacto no cargó. Es una consulta directa, no un modelo.
         if (recomendados.Count < topN)
         {
-            var excluidos = contexto.Concat(recomendados.Select(r => r.ProductId)).ToList();
+            var excluidos = contexto.Concat(recomendados.Select(r => r.ProductId)).Concat(reservados).ToList();
             var faltan    = topN - recomendados.Count;
 
             var masVendidos = await _context.OrderItems
@@ -165,7 +170,7 @@ public class RecommendationService : IRecommendationService
         // ── 4. Último recurso: catálogo activo, para no dejar la sección vacía ────────────
         if (recomendados.Count < topN)
         {
-            var excluidos = contexto.Concat(recomendados.Select(r => r.ProductId)).ToList();
+            var excluidos = contexto.Concat(recomendados.Select(r => r.ProductId)).Concat(reservados).ToList();
             var catalogo = await _context.Products
                 .Where(p => p.Activo && !excluidos.Contains(p.Id))
                 .OrderByDescending(p => p.CreadoEn)

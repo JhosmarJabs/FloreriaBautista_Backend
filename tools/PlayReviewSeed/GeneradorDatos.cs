@@ -412,7 +412,7 @@ public sealed class GeneradorDatos
             var i = new InventoryItem
             {
                 Id = NuevoId(0x0300), Nombre = nombre, UnidadMedida = unidad, PrecioCosto = costo,
-                StockMinimo = minimo, StockActual = 0, Sucursal = "Sucursal Principal",
+                StockMinimo = minimo, StockActual = 0, Tipo = primaria ? "FLOR" : "INSUMO",
                 EsFlorPrimaria = primaria, SumaAlCosto = true, Activo = true, VidaUtilDias = vida,
                 UnidadCompra = compra, RendimientoEsperado = rend,
                 PrecioUnidadCompra = compra is null ? null : costo * rend,

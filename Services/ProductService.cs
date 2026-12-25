@@ -1,4 +1,5 @@
 using FloreriaBautista.Data;
+using FloreriaBautista.Models;
 using FloreriaBautista.Models.DTOs.Common;
 using FloreriaBautista.Models.DTOs.Products;
 using FloreriaBautista.Models.Entities;
@@ -385,6 +386,7 @@ public class ProductService : IProductService
     // ── Actualizar ────────────────────────────────────────────────
     public async Task<ProductResponseDto> ActualizarAsync(Guid id, UpdateProductRequestDto request)
     {
+        RechazarReservado(id);
         Console.WriteLine($"[ProductService] Actualizando producto con ID: {id}");
         var producto =
             await _context.Products
@@ -570,6 +572,7 @@ public class ProductService : IProductService
 
     public async Task EliminarAsync(Guid id)
     {
+        RechazarReservado(id);
         var producto =
             await _context.Products.FindAsync(id) ?? throw new NotFoundException("Producto", id);
 
@@ -595,6 +598,15 @@ public class ProductService : IProductService
     }
 
     // ── Helpers ───────────────────────────────────────────────────
+    // La venta rápida depende de estos tres: con otro precio o visibilidad
+    // aparecerían en la tienda, y desactivados no se podría cobrar.
+    private static void RechazarReservado(Guid id)
+    {
+        if (ProductosPrecioLibre.Nombres.TryGetValue(id, out var nombre))
+            throw new AppException(
+                $"«{nombre}» es un producto fijo de la venta rápida y no se puede editar ni eliminar.");
+    }
+
     private async Task AsignarCategorias(Product producto, List<string> nombres)
     {
         foreach (var nombre in nombres)
