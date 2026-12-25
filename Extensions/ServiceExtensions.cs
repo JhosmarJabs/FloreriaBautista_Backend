@@ -111,6 +111,10 @@ public static class ServiceExtensions
         // de ventas instantáneas, limpieza de tokens, segmentación) y se quedan.
         var modoRevision = PlayReviewEntorno.EsModoRevision;
 
+        // Señal en memoria «hay trabajo pendiente»: deja en reposo al expirador y al despachador de WhatsApp
+        // cuando no hay nada que hacer (el servidor y la base descansan) y los despierta al instante.
+        services.AddSingleton<AvisoTrabajoPendiente>();
+
         // Registrar como singleton para poder inyectarlo en el controller
         services.AddSingleton<BackupSchedulerService>();
         if (!modoRevision)

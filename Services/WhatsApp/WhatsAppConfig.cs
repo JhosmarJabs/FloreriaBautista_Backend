@@ -22,6 +22,8 @@ public class WhatsAppConfig
     public static readonly TimeSpan GraciaArranque       = TimeSpan.FromMinutes(5);
     /// <summary>Tiempo mínimo entre dos reinicios de la conexión pedidos desde el panel.</summary>
     public static readonly TimeSpan EsperaEntreReinicios = TimeSpan.FromSeconds(60);
+    /// <summary>Con el estado estable y CONECTADO, el monitor solo escribe en la BD cada tanto (consumo del servidor).</summary>
+    public static readonly TimeSpan PersistenciaMinima   = TimeSpan.FromMinutes(15);
     public const int MaxDestinatariosActivos = 5;
     public const int MaxIntentos             = 3;
 
@@ -57,6 +59,36 @@ public class WhatsAppEstadoActual
     private long _ultimoReinicioTicks;
 
     public string? Estado { get => _estado; set => _estado = value; }
+
+    private long _ultimaVerificacionTicks;
+    private long _ultimaPersistenciaTicks;
+    private volatile string? _ultimoNumeroPersistido;
+
+    /// <summary>
+    /// Última vez (UTC) que el monitor verificó el estado con Evolution, aunque no haya escrito en la BD
+    /// (offline-first-01: el monitor solo persiste cuando algo cambia o cada <see cref="WhatsAppConfig.PersistenciaMinima"/>).
+    /// </summary>
+    public DateTime? UltimaVerificacionEn
+    {
+        get => LeerTicks(ref _ultimaVerificacionTicks);
+        set => Interlocked.Exchange(ref _ultimaVerificacionTicks, value?.Ticks ?? 0);
+    }
+
+    /// <summary>Última vez (UTC) que el monitor guardó el estado en la BD; null = aún no ha guardado desde que arrancó el proceso.</summary>
+    public DateTime? UltimaPersistenciaEn
+    {
+        get => LeerTicks(ref _ultimaPersistenciaTicks);
+        set => Interlocked.Exchange(ref _ultimaPersistenciaTicks, value?.Ticks ?? 0);
+    }
+
+    /// <summary>Número vinculado que quedó guardado en la última persistencia (para detectar un cambio).</summary>
+    public string? UltimoNumeroPersistido { get => _ultimoNumeroPersistido; set => _ultimoNumeroPersistido = value; }
+
+    private static DateTime? LeerTicks(ref long ticks)
+    {
+        var t = Interlocked.Read(ref ticks);
+        return t == 0 ? null : new DateTime(t, DateTimeKind.Utc);
+    }
 
     /// <summary>
     /// true si durante la gracia de arranque se enmascaró un servicio no disponible que venía de CONECTADO:

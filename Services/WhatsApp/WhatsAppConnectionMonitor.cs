@@ -1,6 +1,7 @@
 using FloreriaBautista.Data;
 using FloreriaBautista.Hubs;
 using FloreriaBautista.Models.Entities;
+using FloreriaBautista.Services.Scheduler;
 using FloreriaBautista.Services.Notifications;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
@@ -18,11 +19,13 @@ public class WhatsAppConnectionMonitor
     private readonly IHubContext<VentaInstantaneaHub>    _hub;
     private readonly WhatsAppEstadoActual                _estadoActual;
     private readonly ILogger<WhatsAppConnectionMonitor>  _logger;
+    private readonly AvisoTrabajoPendiente?              _aviso;
 
     public WhatsAppConnectionMonitor(AppDbContext db, INotificationService notificaciones,
         IHubContext<VentaInstantaneaHub> hub, WhatsAppEstadoActual estadoActual,
-        ILogger<WhatsAppConnectionMonitor> logger)
+        ILogger<WhatsAppConnectionMonitor> logger, AvisoTrabajoPendiente? aviso = null)
     {
+        _aviso          = aviso;
         _db             = db;
         _notificaciones = notificaciones;
         _hub            = hub;
@@ -40,6 +43,17 @@ public class WhatsAppConnectionMonitor
 
     public async Task RegistrarEstadoAsync(string estado, string origen, string? numeroVinculado = null)
     {
+        // Consumo del servidor (offline-first-01): con WhatsApp CONECTADO y estable no se abre la BD en cada
+        // vuelta del monitor; solo se anota la verificación en memoria. Cualquier otro caso (cambio de estado,
+        // número distinto, desconexión, gracia de arranque, primera vuelta o pasados 15 min) va por la BD como siempre.
+        var ahoraMem = DateTime.UtcNow;
+        if (PuedeOmitirBd(estado, numeroVinculado, ahoraMem))
+        {
+            _estadoActual.UltimaVerificacionEn = ahoraMem;
+            _logger.LogDebug("WhatsApp: estado {Estado} sin cambios ({Origen}); no se tocó la BD", estado, origen);
+            return;
+        }
+
         var s = await _db.WhatsAppSettings.FirstOrDefaultAsync(x => x.Id == 1);
         if (s is null)
         {
@@ -104,7 +118,14 @@ public class WhatsAppConnectionMonitor
 
         s.ActualizadoEn = ahora;
         await _db.SaveChangesAsync();
-        _estadoActual.Estado = estado;
+        _estadoActual.Estado                 = estado;
+        _estadoActual.UltimaVerificacionEn   = ahora;
+        _estadoActual.UltimaPersistenciaEn   = ahora;
+        _estadoActual.UltimoNumeroPersistido = s.NumeroVinculado;
+
+        // Al pasar a CONECTADO el despachador puede estar en reposo con mensajes acumulados: despertarlo.
+        if (estado == WhatsAppConstantes.Conectado && anterior != estado)
+            _aviso?.Avisar(TrabajoPendiente.WhatsApp);
 
         if (anterior != estado)
             _logger.LogInformation("WhatsApp: {Anterior} → {Nuevo} ({Origen})", anterior, estado, origen);
@@ -121,6 +142,16 @@ public class WhatsAppConnectionMonitor
                 _logger.LogWarning(ex, "No se pudo emitir WhatsAppEstado por SignalR");
             }
         }
+    }
+
+    private bool PuedeOmitirBd(string estado, string? numeroVinculado, DateTime ahora)
+    {
+        if (estado != WhatsAppConstantes.Conectado || _estadoActual.Estado != WhatsAppConstantes.Conectado) return false;
+        var ultima = _estadoActual.UltimaPersistenciaEn;
+        if (ultima is null || ahora - ultima.Value >= WhatsAppConfig.PersistenciaMinima) return false;
+        // Un número vinculado distinto del guardado es un cambio relevante.
+        if (!string.IsNullOrWhiteSpace(numeroVinculado) && numeroVinculado != _estadoActual.UltimoNumeroPersistido) return false;
+        return true;
     }
 
     private async Task AvisarDesconexionAsync()

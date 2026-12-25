@@ -1,5 +1,6 @@
 using FloreriaBautista.Data;
 using FloreriaBautista.Models.Entities;
+using FloreriaBautista.Services.Scheduler;
 using Microsoft.EntityFrameworkCore;
 
 namespace FloreriaBautista.Services.WhatsApp;
@@ -10,13 +11,15 @@ public class WhatsAppNotifier : IWhatsAppNotifier
 
     private readonly IServiceScopeFactory      _scopeFactory;
     private readonly WhatsAppConfig            _config;
+    private readonly AvisoTrabajoPendiente     _aviso;
     private readonly ILogger<WhatsAppNotifier> _logger;
 
     public WhatsAppNotifier(IServiceScopeFactory scopeFactory, WhatsAppConfig config,
-        ILogger<WhatsAppNotifier> logger)
+        AvisoTrabajoPendiente aviso, ILogger<WhatsAppNotifier> logger)
     {
         _scopeFactory = scopeFactory;
         _config       = config;
+        _aviso        = aviso;
         _logger       = logger;
     }
 
@@ -46,7 +49,9 @@ public class WhatsAppNotifier : IWhatsAppNotifier
                 .Select(r => r.Id)
                 .ToListAsync();
 
-            return await AgregarAsync(db, destinatarios, tipoEvento, texto, entidadTipo, entidadId);
+            var n = await AgregarAsync(db, destinatarios, tipoEvento, texto, entidadTipo, entidadId);
+            if (n > 0) _aviso.Avisar(TrabajoPendiente.WhatsApp); // despierta al despachador si reposaba
+            return n;
         }
         catch (Exception ex)
         {
@@ -70,9 +75,11 @@ public class WhatsAppNotifier : IWhatsAppNotifier
                 .Select(r => r.Id)
                 .ToListAsync();
 
-            return await AgregarAsync(db, destinatarios, WhatsAppConstantes.EventoPrueba,
+            var n = await AgregarAsync(db, destinatarios, WhatsAppConstantes.EventoPrueba,
                 "✅ Mensaje de prueba de Florería Bautista. Si lo recibes, los avisos de WhatsApp funcionan.",
                 null, null);
+            if (n > 0) _aviso.Avisar(TrabajoPendiente.WhatsApp);
+            return n;
         }
         catch (Exception ex)
         {

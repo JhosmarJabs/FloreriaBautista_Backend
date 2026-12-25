@@ -1,8 +1,12 @@
 name: Keep Backend Awake
 
+# Ventana de 6:03 a 22:58 hora de Ciudad de México (UTC-6, sin horario de verano):
+# 12:00-23:59 y 00:00-04:59 UTC. Fuera de la ventana Render duerme la instancia y la
+# primera petición la despierta (~1 min). El respaldo (00 UTC) y el mantenimiento (01 UTC)
+# caen dentro de la ventana. Ver docs/consumo-servidor.md.
 on:
   schedule:
-    - cron: '3,8,13,18,23,28,33,38,43,48,53,58 * * * *'
+    - cron: '3,8,13,18,23,28,33,38,43,48,53,58 12-23,0-4 * * *'
   workflow_dispatch:
 
 jobs:
@@ -11,10 +15,4 @@ jobs:
     steps:
       - name: Ping backend
         run: curl -sf --max-time 30 https://floreriabautista-backend.onrender.com/api/ping
-      # play_review: mantiene despierta la instancia de revisión. La URL va en el secreto
-      # REVIEW_PING_URL (https://<servicio-review>.onrender.com/api/ping); sin él, se omite.
-      - name: Ping instancia de revisión
-        env:
-          REVIEW_PING_URL: ${{ secrets.REVIEW_PING_URL }}
-        run: |
-          if [ -n "$REVIEW_PING_URL" ]; then curl -sf --max-time 60 "$REVIEW_PING_URL" > /dev/null; else echo "REVIEW_PING_URL no configurado: se omite"; fi
+      # floreria-review despierta bajo demanda: el borde de PROD espera hasta 90 s a que arranque.

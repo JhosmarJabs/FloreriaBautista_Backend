@@ -373,9 +373,13 @@ public class AdminWhatsAppController : ControllerBase
         Habilitado           = s.Habilitado,
         Estado               = _config.Configurado ? s.EstadoConexion : WhatsAppConstantes.NoConfigurado,
         NumeroVinculado      = s.NumeroVinculado,
-        UltimaVerificacionEn = s.UltimaVerificacionEn,
+        // El monitor ya no escribe en la BD en cada vuelta: se toma la verificación en memoria si es más reciente.
+        UltimaVerificacionEn = MasReciente(s.UltimaVerificacionEn, _estadoActual.UltimaVerificacionEn),
         DesconectadoDesde    = s.DesconectadoDesde
     };
+
+    private static DateTime? MasReciente(DateTime? bd, DateTime? memoria) =>
+        bd is null ? memoria : memoria is null ? bd : (memoria > bd ? memoria : bd);
 
     private static WhatsAppConfiguracionDto MapConfiguracion(WhatsAppSettings s) => new()
     {

@@ -9,7 +9,7 @@ namespace FloreriaBautista.Services.Scheduler;
 /// <summary>
 /// Regla de escalamiento, expiracion por no-respuesta y liberacion de reserva
 /// de solicitudes de venta instantanea. La ejecutan dos disparadores:
-/// <see cref="InstantSaleExpirerService"/> (cada 30s, en segundo plano) y el
+/// <see cref="InstantSaleExpirerService"/> (cada 30s con solicitudes vivas; en reposo sin ellas) y el
 /// endpoint manual <c>POST /api/admin/orders/expirar-solicitudes-instantaneas</c>.
 /// Ambos entran por aqui para que la regla viva en un solo sitio.
 ///
@@ -141,6 +141,9 @@ public class InstantSaleExpirer : IInstantSaleExpirer
 
         resultado.ReservasLiberadas = reservasLiberadas;
 
+        // ── ¿Quedan solicitudes vivas? (el servicio en segundo plano reposa si no) ──
+        resultado.QuedanVivas = await ExistenSolicitudesVivasAsync(_context, ahora);
+
         // ── Auditoria ──────────────────────────────────────────────────
         if (resultado.Escaladas > 0 || expiradas > 0 || reservasLiberadas > 0)
         {
@@ -165,4 +168,16 @@ public class InstantSaleExpirer : IInstantSaleExpirer
 
         return resultado;
     }
+
+    /// <summary>
+    /// ¿Hay solicitudes que el expirador todavía tiene que vigilar? PENDIENTE (escalar/expirar) o ACEPTADA con
+    /// reserva vigente y sin pedido (liberar la reserva). Sin ellas el servicio en segundo plano reposa.
+    /// </summary>
+    public static Task<bool> ExistenSolicitudesVivasAsync(AppDbContext context, DateTime ahora) =>
+        context.SolicitudesVentaInstantanea
+            .AnyAsync(s => s.Estado == "PENDIENTE"
+                        || (s.Estado == "ACEPTADA"
+                            && s.OrderId == null
+                            && s.ReservaExpiraEn != null
+                            && s.ReservaExpiraEn >= ahora));
 }

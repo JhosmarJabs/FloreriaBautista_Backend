@@ -5,6 +5,7 @@ using FloreriaBautista.Models.Entities;
 using FloreriaBautista.Models.Exceptions;
 using FloreriaBautista.Services.Interfaces;
 using FloreriaBautista.Services.Realtime;
+using FloreriaBautista.Services.Scheduler;
 using Microsoft.EntityFrameworkCore;
 
 namespace FloreriaBautista.Services;
@@ -21,6 +22,7 @@ public class InstantSaleService : IInstantSaleService
     private readonly IAuditService               _audit;
     private readonly IRealtimeNotifier           _realtime;
     private readonly IAvailabilityService        _availability;
+    private readonly AvisoTrabajoPendiente       _aviso;
     private readonly ILogger<InstantSaleService> _logger;
 
     public InstantSaleService(
@@ -29,6 +31,7 @@ public class InstantSaleService : IInstantSaleService
         IAuditService audit,
         IRealtimeNotifier realtime,
         IAvailabilityService availability,
+        AvisoTrabajoPendiente aviso,
         ILogger<InstantSaleService> logger)
     {
         _context      = context;
@@ -36,6 +39,7 @@ public class InstantSaleService : IInstantSaleService
         _audit        = audit;
         _realtime     = realtime;
         _availability = availability;
+        _aviso        = aviso;
         _logger       = logger;
     }
 
@@ -129,6 +133,9 @@ public class InstantSaleService : IInstantSaleService
         _logger.LogInformation(
             "Solicitud {Id} creada como PENDIENTE: producto {ProductId}, cantidad {Cantidad}",
             solicitud.Id, request.ProductId, request.Cantidad);
+
+        // Despierta al expirador si estaba en reposo (offline-first-01): pasa a modo activo de inmediato.
+        _aviso.Avisar(TrabajoPendiente.VentaInstantanea);
 
         // SignalR: notificar al grupo admin que hay una solicitud pendiente
         var dtoAdmin = await ObtenerAsync(solicitud.Id);
